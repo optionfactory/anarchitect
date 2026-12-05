@@ -180,6 +180,8 @@ public class ChecksTest {
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("PersistenceFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("EventPublishingFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("TxFacadeCaller")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("TemplateFacade")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("EntityManagerFacade")), () -> violations.toString());
     }
 
     @Test

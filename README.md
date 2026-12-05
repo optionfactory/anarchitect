@@ -98,7 +98,9 @@ Every facade method is `@Transactional`. What varies is *which kind*:
   instead of silently degrading. Reachability is computed transitively over the call
   graph, so a facade routing through services to a repository is still a persistence
   facade, and a facade publishing transactional events keeps its transaction (event
-  listeners hook into the publisher's synchronization).
+  listeners hook into the publisher's synchronization). A call to an abstract method
+  reaches what its implementations reach, and an `EntityManager` used directly counts
+  as a repository.
 - Propagations that cannot work on entry points are rejected: `MANDATORY` throws when
   called from a controller, `NESTED` is unsupported by `JpaTransactionManager`.
 - Transactional event listeners must declare `fallbackExecution = true` (except
