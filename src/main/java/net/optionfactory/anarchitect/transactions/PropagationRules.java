@@ -14,6 +14,7 @@ import net.optionfactory.anarchitect.naming.Names;
 
 public class PropagationRules {
 
+    private static final String TRANSACTIONAL = "org.springframework.transaction.annotation.Transactional";
     private static final Set<String> NO_TRANSACTION_PROPAGATIONS = Set.of("NEVER", "NOT_SUPPORTED", "SUPPORTS");
     private static final Set<String> BROKEN_ENTRY_POINT_PROPAGATIONS = Set.of("MANDATORY", "NESTED");
 
@@ -116,14 +117,25 @@ public class PropagationRules {
         return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
-    /// The propagation a method runs with: its own `@Transactional`, or the one on its class when the method
-    /// declares none (as Spring does, the annotation on the method replaces the one on the class as a whole).
+    /// The propagation a method runs with: the one of its own `@Transactional`, or of the one on its class when the
+    /// method declares none (as Spring does, the annotation on the method replaces the one on the class as a whole).
     private static Optional<String> declaredPropagation(JavaMethod method) {
-        final Optional<? extends JavaAnnotation<?>> onMethod = method.tryGetAnnotationOfType("org.springframework.transaction.annotation.Transactional");
-        final Optional<? extends JavaAnnotation<?>> effective = onMethod.isPresent() ? onMethod : method.getOwner().tryGetAnnotationOfType("org.springframework.transaction.annotation.Transactional");
-        return effective
+        return transactionalOf(method.getAnnotations())
+                .or(() -> transactionalOf(method.getOwner().getAnnotations()))
                 .flatMap(annotation -> annotation.tryGetExplicitlyDeclaredProperty("propagation"))
                 .map(PropagationRules::normalize);
+    }
+
+    /// `@Transactional` itself, or the one a stereotype annotation (`@Facade`) carries.
+    private static Optional<JavaAnnotation<?>> transactionalOf(Set<? extends JavaAnnotation<?>> annotations) {
+        final var direct = annotations.stream().filter(a -> a.getRawType().getName().equals(TRANSACTIONAL)).findFirst();
+        if (direct.isPresent()) {
+            return Optional.of(direct.get());
+        }
+        return annotations.stream()
+                .flatMap(a -> a.getRawType().tryGetAnnotationOfType(TRANSACTIONAL).stream())
+                .<JavaAnnotation<?>>map(a -> a)
+                .findFirst();
     }
 
     private static String normalize(Object value) {

@@ -188,8 +188,9 @@ public class ChecksTest {
     @Test
     public void noTxPropagationOnPersistenceFacadesIsReported() {
         final var violations = violationsOf(PropagationRules.persistenceFacadesMustNotDisableTransactions(FIXTURES, new TxRequiringReachability()));
-        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertEquals(3, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("PersistenceFacade.neverOnPersistence() reaches a repository and declares propagation NEVER")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("StereotypedNeverFacade.persists() reaches a repository and declares propagation NEVER")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("ClassLevelNeverFacade.persists() reaches a repository and declares propagation NEVER")), () -> violations.toString());
     }
 
@@ -204,6 +205,7 @@ public class ChecksTest {
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("OrchestratingFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("TemplateFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("ClassLevelNeverFacade")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("StereotypedNeverFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("EntityManagerFacade")), () -> violations.toString());
     }
 

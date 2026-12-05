@@ -118,7 +118,8 @@ Every facade method is `@Transactional`. What varies is *which kind*:
   (`TransactionTemplate`) may declare `NEVER` while reaching a repository: a
   synchronization that calls a remote system between one transaction and the next.
 - The propagation of a method is the one on its own `@Transactional`, or the one on
-  its class when the method declares none.
+  its class when the method declares none; in both places a stereotype annotation
+  carrying `@Transactional` counts as the annotation itself.
 - Propagations that cannot work on entry points are rejected: `MANDATORY` throws when
   called from a controller, `NESTED` is unsupported by `JpaTransactionManager`.
 - Transactional event listeners must declare `fallbackExecution = true` (except
