@@ -1,5 +1,6 @@
 package net.optionfactory.anarchitect.transactions;
 
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
@@ -116,8 +117,12 @@ public class PropagationRules {
         return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
     }
 
+    /// The propagation a method runs with: its own `@Transactional`, or the one on its class when the method
+    /// declares none (as Spring does, the annotation on the method replaces the one on the class as a whole).
     private static Optional<String> declaredPropagation(JavaMethod method) {
-        return method.tryGetAnnotationOfType("org.springframework.transaction.annotation.Transactional")
+        final Optional<? extends JavaAnnotation<?>> onMethod = method.tryGetAnnotationOfType("org.springframework.transaction.annotation.Transactional");
+        final Optional<? extends JavaAnnotation<?>> effective = onMethod.isPresent() ? onMethod : method.getOwner().tryGetAnnotationOfType("org.springframework.transaction.annotation.Transactional");
+        return effective
                 .flatMap(annotation -> annotation.tryGetExplicitlyDeclaredProperty("propagation"))
                 .map(PropagationRules::normalize);
     }
