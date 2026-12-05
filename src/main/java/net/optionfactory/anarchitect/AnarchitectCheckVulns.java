@@ -128,7 +128,7 @@ public class AnarchitectCheckVulns extends AbstractMojo {
                 getLog().info("Exported vulnerability report to " + outputFile.getAbsolutePath());
             }
         } catch (Exception e) {
-            throw new MojoExecutionException("Failed to analyze versions programmatically", e);
+            throw new MojoExecutionException("Failed to audit the dependencies for known vulnerabilities", e);
         }
     }
 
