@@ -10,7 +10,7 @@ public class Repositories {
         if (type.isMetaAnnotatedWith("org.springframework.stereotype.Repository")) {
             return true;
         }
-        if (type.isAssignableTo("jakarta.persistence.EntityManager") || type.isAssignableTo("javax.persistence.EntityManager")) {
+        if (type.isAssignableTo("jakarta.persistence.EntityManager")) {
             return true;
         }
         if (type.isAssignableTo("org.springframework.data.repository.Repository")) {

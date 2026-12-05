@@ -130,7 +130,7 @@ public class ValidationRules {
 
     /// The built-in constraints and the ones a project or a library defines are all marked `@Constraint`.
     private static boolean isConstraint(JavaClass annotation) {
-        return annotation.isAnnotatedWith("jakarta.validation.Constraint") || annotation.isAnnotatedWith("javax.validation.Constraint");
+        return annotation.isAnnotatedWith("jakarta.validation.Constraint");
     }
 
 }

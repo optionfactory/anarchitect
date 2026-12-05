@@ -22,7 +22,6 @@ public class EntityRules {
     public static TaggedRule entitiesShouldNotImplementEqualsOrHashCode() {
         final var rule = ArchRuleDefinition.methods()
                 .that().areDeclaredInClassesThat().areMetaAnnotatedWith("jakarta.persistence.Entity")
-                .or().areDeclaredInClassesThat().areMetaAnnotatedWith("javax.persistence.Entity")
                 .should(new ArchCondition<JavaMethod>("not be equals(Object) or hashCode()") {
 
                     @Override
@@ -98,22 +97,12 @@ public class EntityRules {
     public static TaggedRule oneToManyFieldsShouldDeclareMappedBy(String rootPackage) {
         final var rule = ArchRuleDefinition.fields()
                 .that().areAnnotatedWith("jakarta.persistence.OneToMany")
-                .or().areAnnotatedWith("javax.persistence.OneToMany")
                 .should(new ArchCondition<JavaField>("declare mappedBy") {
 
                     @Override
                     public void check(JavaField field, ConditionEvents events) {
-                        String mappedBy = null;
-                        for (final var name : List.of("jakarta.persistence.OneToMany", "javax.persistence.OneToMany")) {
-                            final var annotation = field.tryGetAnnotationOfType(name);
-                            if (annotation.isEmpty()) {
-                                continue;
-                            }
-                            final var value = annotation.get().get("mappedBy");
-                            mappedBy = value.isEmpty() ? "" : value.get().toString();
-                            break;
-                        }
-                        if (mappedBy != null && !mappedBy.isEmpty()) {
+                        final var mappedBy = field.getAnnotationOfType("jakarta.persistence.OneToMany").get("mappedBy").map(Object::toString).orElse("");
+                        if (!mappedBy.isEmpty()) {
                             return;
                         }
                         events.add(SimpleConditionEvent.violated(field,
@@ -128,17 +117,13 @@ public class EntityRules {
 
     private static final List<String> TO_ONE_ASSOCIATIONS = List.of(
             "jakarta.persistence.ManyToOne",
-            "javax.persistence.ManyToOne",
-            "jakarta.persistence.OneToOne",
-            "javax.persistence.OneToOne"
+            "jakarta.persistence.OneToOne"
     );
 
     public static TaggedRule toOneAssociationsShouldDeclareFetch(String rootPackage) {
         final var rule = ArchRuleDefinition.fields()
                 .that().areAnnotatedWith("jakarta.persistence.ManyToOne")
-                .or().areAnnotatedWith("javax.persistence.ManyToOne")
                 .or().areAnnotatedWith("jakarta.persistence.OneToOne")
-                .or().areAnnotatedWith("javax.persistence.OneToOne")
                 .should(new ArchCondition<JavaField>("declare an explicit fetch strategy") {
 
                     @Override
@@ -205,7 +190,7 @@ public class EntityRules {
 
     private static boolean isEntityType(JavaType type) {
         final var erased = type.toErasure();
-        return erased.isMetaAnnotatedWith("jakarta.persistence.Entity") || erased.isMetaAnnotatedWith("javax.persistence.Entity");
+        return erased.isMetaAnnotatedWith("jakarta.persistence.Entity");
     }
 
 }

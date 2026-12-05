@@ -20,7 +20,7 @@ public class EqualityRules {
                         if (clazz.isInterface() || clazz.isEnum() || clazz.isRecord() || clazz.isAnnotation()) {
                             return;
                         }
-                        if (clazz.isMetaAnnotatedWith("jakarta.persistence.Entity") || clazz.isMetaAnnotatedWith("javax.persistence.Entity")) {
+                        if (clazz.isMetaAnnotatedWith("jakarta.persistence.Entity")) {
                             return;
                         }
                         final var hasEquals = overrides(clazz, "equals", "java.lang.Object");

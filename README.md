@@ -68,6 +68,8 @@ on FAILURE-severity violations with `-Danarchitect.failOnViolation=true`; rule
 selection with `-Danarchitect.tags=RECOMMENDED|ALL`.
 The output lists every rule with its violations and ends with the number of failures
 and warnings.
+The rules read the `jakarta` namespaces (`jakarta.persistence`, `jakarta.validation`,
+`jakarta.transaction`); their `javax` predecessors are not recognized.
 
 A word of warning: **these are opinionated, house rules**. Many of them encode a
 specific architecture — facades as the transaction boundary, entities as a
