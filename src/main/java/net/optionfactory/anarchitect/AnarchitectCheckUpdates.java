@@ -96,8 +96,8 @@ public class AnarchitectCheckUpdates extends AbstractVersionsUpdaterMojo {
                 allPlugins.addAll(managedPlugins);
                 allPlugins.addAll(directPlugins);
 
-                final var upgradableDependencies = analyzeArtifacts(projectCoords, allDeps, "dependency", false);
-                final var upgradablePlugins = analyzeArtifacts(projectCoords, allPlugins, "plugin", true);
+                final var upgradableDependencies = analyzeArtifacts(projectCoords, allDeps, false);
+                final var upgradablePlugins = analyzeArtifacts(projectCoords, allPlugins, true);
 
                 final var combinedForModule = Stream.concat(upgradableDependencies.stream(), upgradablePlugins.stream())
                         .toList();
@@ -253,7 +253,7 @@ public class AnarchitectCheckUpdates extends AbstractVersionsUpdaterMojo {
         return versions;
     }
 
-    private List<UpgradableArtifact> analyzeArtifacts(String projectCoords, Set<Artifact> artifacts, String kind, boolean isPlugin) throws Exception {
+    private List<UpgradableArtifact> analyzeArtifacts(String projectCoords, Set<Artifact> artifacts, boolean isPlugin) throws Exception {
         final var result = new ArrayList<UpgradableArtifact>();
         for (final var artifact : artifacts) {
             final String cacheKey = (isPlugin ? "plg:" : "dep:") + artifact.getGroupId() + ":" + artifact.getArtifactId() + ":" + artifact.getVersion();
@@ -279,7 +279,7 @@ public class AnarchitectCheckUpdates extends AbstractVersionsUpdaterMojo {
 
             final var latestVersion = candidateUpdates.getLast();
             final var coords = "%s:%s".formatted(artifact.getGroupId(), artifact.getArtifactId());
-            result.add(new UpgradableArtifact(projectCoords, kind, coords, currentVersion.toString(), latestVersion.toString()));
+            result.add(new UpgradableArtifact(projectCoords, isPlugin ? "plugin" : "dependency", coords, currentVersion.toString(), latestVersion.toString()));
         }
         return result;
     }
