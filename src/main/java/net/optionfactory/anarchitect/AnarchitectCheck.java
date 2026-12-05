@@ -69,6 +69,7 @@ public class AnarchitectCheck extends AbstractMojo {
             log.info("Using: %s rules matching tags: %s".formatted(rules.length, tags));
             final var rulesAndResults = Stream.of(rules).map(r -> new RuleAndReport(r, r.rule().evaluate(classes).getFailureReport())).toList();
             var failureCount = 0;
+            var warningCount = 0;
             for (final var ruleAndResult : rulesAndResults) {
                 final var report = ruleAndResult.report();
                 log.info("%s: %s".formatted(MessageUtils.buffer().strong("rule").build(), ruleAndResult.conf().rule()));
@@ -76,10 +77,14 @@ public class AnarchitectCheck extends AbstractMojo {
                     log.info(MessageUtils.buffer().success(" ✓ passed").build());
                 }
                 for (final var detail : report.getDetails()) {
+                    if (ruleAndResult.conf().violationType() == ViolationType.FAILURE) {
+                        failureCount++;
+                    } else {
+                        warningCount++;
+                    }
                     final var lines = shorten(detail, commonAncestorPackage).split("\r*\n");
                     for (int i = 0; i != lines.length; i++) {
                         if (ruleAndResult.conf().violationType() == ViolationType.FAILURE) {
-                            failureCount++;
                             log.info(MessageUtils.buffer().failure(i == 0 ? " ✗ failed: " : "           ").a(lines[i]).build());
                         } else {
                             log.info(MessageUtils.buffer().warning(i == 0 ? " ⚡ warning: " : "           ").a(lines[i]).build());
@@ -96,6 +101,7 @@ public class AnarchitectCheck extends AbstractMojo {
                 failureCount++;
                 log.info(MessageUtils.buffer().failure(" ✗ failed: ").a(violation).build());
             }
+            log.info("%s failures, %s warnings".formatted(failureCount, warningCount));
             if (failOnViolation && failureCount > 0) {
                 throw new MojoFailureException("%s architecture violations detected by anarchitect:check".formatted(failureCount));
             }

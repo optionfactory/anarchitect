@@ -65,6 +65,8 @@ ArchUnit-based architecture checks for Spring/Hibernate codebases: the goal anal
 `target/classes` (forking compilation when invoked directly); opt into build failure
 on FAILURE-severity violations with `-Danarchitect.failOnViolation=true`; rule
 selection with `-Danarchitect.tags=RECOMMENDED|ALL`.
+The output lists every rule with its violations and ends with the number of failures
+and warnings.
 
 A word of warning: **these are opinionated, house rules**. Many of them encode a
 specific architecture — facades as the transaction boundary, entities as a
