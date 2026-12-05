@@ -21,10 +21,22 @@ import net.optionfactory.anarchitect.naming.Names;
 public class EntityRules {
 
     public static TaggedRule entitiesShouldNotImplementEqualsOrHashCode() {
-        final var rule = ArchRuleDefinition.noMethods()
-                .that().haveName("equals").and().haveRawParameterTypes(Object.class)
-                .or().haveName("hashCode").and().haveRawParameterTypes(new String[0])
-                .should().beDeclaredInClassesThat().areMetaAnnotatedWith("jakarta.persistence.Entity")
+        final var rule = ArchRuleDefinition.methods()
+                .that().areDeclaredInClassesThat().areMetaAnnotatedWith("jakarta.persistence.Entity")
+                .or().areDeclaredInClassesThat().areMetaAnnotatedWith("javax.persistence.Entity")
+                .should(new ArchCondition<JavaMethod>("not be equals(Object) or hashCode()") {
+
+                    @Override
+                    public void check(JavaMethod method, ConditionEvents events) {
+                        final var parameters = method.getRawParameterTypes();
+                        final var isEquals = method.getName().equals("equals") && parameters.size() == 1 && parameters.getFirst().isEquivalentTo(Object.class);
+                        final var isHashCode = method.getName().equals("hashCode") && parameters.isEmpty();
+                        if (!isEquals && !isHashCode) {
+                            return;
+                        }
+                        events.add(SimpleConditionEvent.violated(method, "Entity %s overrides %s".formatted(method.getOwner().getName(), isEquals ? "equals(Object)" : "hashCode()")));
+                    }
+                })
                 .as("Entities should not implement custom equals or hashCode to avoid breaking Hibernate proxy equality and collection state transitions")
                 .allowEmptyShould(true);
 

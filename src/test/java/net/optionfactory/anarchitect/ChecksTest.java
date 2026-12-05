@@ -55,6 +55,14 @@ public class ChecksTest {
     }
 
     @Test
+    public void entitiesOverridingEqualsOrHashCodeAreReported() {
+        final var violations = violationsOf(EntityRules.entitiesShouldNotImplementEqualsOrHashCode());
+        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("EqualsOnlyEntity overrides equals(Object)")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("HashCodeOnlyEntity overrides hashCode()")), () -> violations.toString());
+    }
+
+    @Test
     public void oneToManyWithoutMappedByIsReported() {
         final var violations = violationsOf(EntityRules.oneToManyFieldsShouldDeclareMappedBy(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
