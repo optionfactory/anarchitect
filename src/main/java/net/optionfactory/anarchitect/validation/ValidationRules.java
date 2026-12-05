@@ -2,6 +2,7 @@ package net.optionfactory.anarchitect.validation;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaParameter;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -9,6 +10,8 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -38,22 +41,21 @@ public class ValidationRules {
     public static TaggedRule requestBodyIsValid(String rootPackage) {
         final var rule = ArchRuleDefinition
                 .methods().that().areDeclaredInClassesThat().areMetaAnnotatedWith("org.springframework.stereotype.Controller")
-                .should(new ArchCondition<>("have @Valid on parameters annotated with @RequestBody") {
+                .should(new ArchCondition<>("have @Valid on the parameters bound from the request") {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
                         for (final var param : method.getParameters()) {
-                            final var hasRequestBody = param.isAnnotatedWith("org.springframework.web.bind.annotation.RequestBody");
-                            final var hasValid = param.isAnnotatedWith("jakarta.validation.Valid");
-
-                            if (hasRequestBody && !hasValid && !holdsOnlyValues(param.getType())) {
-                                events.add(SimpleConditionEvent.violated(method, "@RequestBody parameter #%d (%s) without @Valid in %s".formatted(param.getIndex() + 1, param.getRawType().getSimpleName(), Names.describe(method, rootPackage))));
+                            final var binding = bindingOf(param);
+                            if (binding.isEmpty() || param.isAnnotatedWith("jakarta.validation.Valid") || !involvesProjectClasses(param.getType(), rootPackage)) {
+                                continue;
                             }
+                            events.add(SimpleConditionEvent.violated(method, "@%s parameter #%d (%s) without @Valid in %s".formatted(binding.get(), param.getIndex() + 1, param.getRawType().getSimpleName(), Names.describe(method, rootPackage))));
                         }
                     }
 
                 })
-                .as("@RequestBody parameters should be annotated with @Valid (a body of plain values has nothing to cascade into and is exempt)")
+                .as("@RequestBody, @RequestPart and @ModelAttribute parameters should be annotated with @Valid (unless no class of the project is involved: values, enums and library types have nothing to cascade into)")
                 .allowEmptyShould(true);
         return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
@@ -61,47 +63,41 @@ public class ValidationRules {
     public static TaggedRule requestBodyTypesShouldDeclareConstraints(String rootPackage) {
         final var rule = ArchRuleDefinition.methods()
                 .that().areDeclaredInClassesThat().areMetaAnnotatedWith("org.springframework.stereotype.Controller")
-                .should(new ArchCondition<JavaMethod>("have @Valid @RequestBody parameters backed by constraint declarations") {
+                .should(new ArchCondition<JavaMethod>("have @Valid parameters backed by constraint declarations") {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
                         for (final var param : method.getParameters()) {
-                            if (!param.isAnnotatedWith("org.springframework.web.bind.annotation.RequestBody") || !param.isAnnotatedWith("jakarta.validation.Valid")) {
-                                continue;
-                            }
-                            if (declaresConstraints(param.getType(), new HashSet<>())) {
+                            final var binding = bindingOf(param);
+                            if (binding.isEmpty() || !param.isAnnotatedWith("jakarta.validation.Valid") || declaresConstraints(param.getType(), new HashSet<>())) {
                                 continue;
                             }
                             events.add(SimpleConditionEvent.violated(method,
-                                    "@RequestBody parameter #%d (%s) is @Valid but no constraint is declared in its type graph in %s"
-                                            .formatted(param.getIndex() + 1, Names.simpleNameOf(param.getType().toErasure().getName()), Names.describe(method, rootPackage))));
+                                    "@%s parameter #%d (%s) is @Valid but no constraint is declared in its type graph in %s"
+                                            .formatted(binding.get(), param.getIndex() + 1, Names.simpleNameOf(param.getType().toErasure().getName()), Names.describe(method, rootPackage))));
                         }
                     }
                 })
-                .as("@Valid on @RequestBody types declaring no constraints has no effect: add constraints or drop @Valid")
+                .as("@Valid on @RequestBody, @RequestPart and @ModelAttribute types declaring no constraints has no effect: add constraints or drop @Valid")
                 .allowEmptyShould(true);
         return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
-    /// A primitive, string, number, enum or date, or a collection of those: `@Valid` has nothing to cascade into,
-    /// and constraints declared on the parameter itself are checked by method validation without it.
-    private static boolean holdsOnlyValues(JavaType type) {
-        final var erasure = type.toErasure();
-        if (erasure.isArray()) {
-            return holdsOnlyValues(erasure.getBaseComponentType());
-        }
-        if (type instanceof JavaParameterizedType ptype) {
-            final var container = erasure.isAssignableTo("java.util.Collection") || erasure.isAssignableTo("java.util.Map") || erasure.isAssignableTo("java.util.Optional");
-            return container && ptype.getActualTypeArguments().stream().allMatch(ValidationRules::holdsOnlyValues);
-        }
-        return erasure.isPrimitive()
-                || erasure.isEnum()
-                || erasure.isAssignableTo("java.lang.CharSequence")
-                || erasure.isAssignableTo("java.lang.Number")
-                || erasure.isEquivalentTo(Boolean.class)
-                || erasure.isEquivalentTo(Character.class)
-                || erasure.isEquivalentTo(java.util.UUID.class)
-                || erasure.getPackageName().equals("java.time");
+    private static final List<String> BINDINGS = List.of("RequestBody", "RequestPart", "ModelAttribute");
+
+    /// The annotation that binds the parameter from the request, by simple name, if any.
+    private static Optional<String> bindingOf(JavaParameter param) {
+        return BINDINGS.stream().filter(binding -> param.isAnnotatedWith("org.springframework.web.bind.annotation." + binding)).findFirst();
+    }
+
+    /// Whether `@Valid` has something to cascade into: a class the project declares, as the type itself, as a type
+    /// argument or as an array component. Values, enums and library types (`MultipartFile`, `Map<String, Object>`)
+    /// carry no constraint the project could have declared, and the constraints put on the parameter itself are
+    /// checked by method validation without `@Valid`.
+    private static boolean involvesProjectClasses(JavaType type, String rootPackage) {
+        return type.getAllInvolvedRawTypes().stream()
+                .filter(raw -> !raw.isPrimitive() && !raw.isEnum())
+                .anyMatch(raw -> rootPackage.isEmpty() ? !raw.getPackageName().startsWith("java.") : raw.getPackageName().startsWith(rootPackage));
     }
 
     private static boolean declaresConstraints(JavaType type, Set<String> visited) {
@@ -117,7 +113,14 @@ public class ValidationRules {
                 }
             }
         }
-        for (final var field : type.toErasure().getAllFields()) {
+        final var erasure = type.toErasure();
+        if (erasure.getAnnotations().stream().anyMatch(a -> isConstraint(a.getRawType()))) {
+            return true;
+        }
+        if (erasure.getAllMethods().stream().flatMap(m -> m.getAnnotations().stream()).anyMatch(a -> isConstraint(a.getRawType()))) {
+            return true;
+        }
+        for (final var field : erasure.getAllFields()) {
             if (field.getAnnotations().stream().anyMatch(a -> isConstraint(a.getRawType()))) {
                 return true;
             }

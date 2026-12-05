@@ -225,10 +225,11 @@ public class ChecksTest {
     }
 
     @Test
-    public void requestBodiesWithoutValidAreReportedUnlessTheyHoldOnlyValues() {
+    public void boundParametersWithoutValidAreReportedWhenAProjectClassIsInvolved() {
         final var violations = violationsOf(ValidationRules.requestBodyIsValid(FIXTURES));
-        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
-        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("RequestBodyController.payload(")), () -> violations.toString());
+        Assertions.assertEquals(3, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("@RequestBody parameter #1 (Payload) without @Valid in RequestBodyController.payload(")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("@RequestPart parameter #1 (Payload) without @Valid in RequestBodyController.part(")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("MassAssignmentController.save(")), () -> violations.toString());
     }
 

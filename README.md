@@ -185,13 +185,16 @@ belongs on a business key or a DTO, not on the entity.
 
 ## Validation that validates
 
-Request payloads are validated for real: `@Valid` is present (a body of plain values,
-such as a boolean or a set of ids, has nothing to cascade into and is exempt), the validated type
-actually declares constraints (an empty constraint set validates nothing; any annotation
-marked `@Constraint` counts, the built-in ones and the ones a project defines), controllers
-do not carry class-level `@Validated` (unified method validation makes it redundant
-and changes exception mapping), endpoints declare their HTTP verbs, and handlers are
-public so Spring dispatches to them.
+What a handler binds from the request (`@RequestBody`, `@RequestPart`,
+`@ModelAttribute`) is validated for real: `@Valid` is present wherever a class of the
+project is involved (values, enums and library types such as `MultipartFile` have nothing
+to cascade into, and a constraint on the parameter itself needs no `@Valid`), the validated
+type actually declares constraints (an empty constraint set validates nothing; any
+annotation marked `@Constraint` counts, on a field, a method or the class, built-in or
+defined by the project; constraints on type arguments, as in `List<@NotNull String>`,
+are not seen), controllers do not carry class-level `@Validated` (unified method
+validation makes it redundant and changes exception mapping), endpoints declare their
+HTTP verbs, and handlers are public so Spring dispatches to them.
 
 ## Determinism
 

@@ -3,6 +3,7 @@ package net.optionfactory.anarchitect.fixtures;
 import jakarta.validation.Constraint;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.io.InputStream;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -10,6 +11,7 @@ import java.lang.annotation.Target;
 import java.util.Set;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -40,6 +42,28 @@ public class RequestBodyController {
 
     @PostMapping("/constrained-by-the-project")
     public void constrainedByTheProject(@RequestBody @Valid ConstrainedByTheProject payload) {
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.TYPE)
+    @Constraint(validatedBy = {})
+    public @interface Consistent {
+    }
+
+    @Consistent
+    public record ConstrainedAsAWhole(String from, String to) {
+    }
+
+    @PostMapping("/constrained-as-a-whole")
+    public void constrainedAsAWhole(@RequestBody @Valid ConstrainedAsAWhole payload) {
+    }
+
+    @PostMapping("/part")
+    public void part(@RequestPart Payload payload) {
+    }
+
+    @PostMapping("/upload")
+    public void upload(@RequestPart InputStream file) {
     }
 
     @PostMapping("/payload")
