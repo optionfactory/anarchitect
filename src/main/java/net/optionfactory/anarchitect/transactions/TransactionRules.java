@@ -1,5 +1,6 @@
 package net.optionfactory.anarchitect.transactions;
 
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -8,9 +9,12 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
 import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
@@ -19,6 +23,7 @@ import net.optionfactory.anarchitect.naming.Names;
 
 public class TransactionRules {
 
+    private static final String SPRING_TRANSACTIONAL = "org.springframework.transaction.annotation.Transactional";
 
     public static TaggedRule facadesAreNotInterfaces() {
         final var rule = ArchRuleDefinition.classes()
@@ -155,7 +160,7 @@ public class TransactionRules {
                         }
                         for (final var target : sameClassTargets.values()) {
                             final var annotations = proxyEnforcedAnnotationsOf(target);
-                            if (annotations.isEmpty()) {
+                            if (annotations.isEmpty() || (annotations.equals(List.of("@Transactional")) && joinsTheSameTransaction(codeUnit, target))) {
                                 continue;
                             }
                             events.add(SimpleConditionEvent.violated(codeUnit,
@@ -205,6 +210,30 @@ public class TransactionRules {
          }
          return annotations;
      }
+
+    /// Whether a self-invoked `@Transactional` method loses nothing by bypassing the proxy: its public caller
+    /// already runs in a transaction declared exactly the same way, and the target would only have joined it.
+    /// `REQUIRES_NEW` and `NESTED` ask for a transaction of their own, which a self-invocation never gives.
+    private static boolean joinsTheSameTransaction(JavaCodeUnit caller, JavaMethod target) {
+        if (!(caller instanceof JavaMethod callerMethod) || !callerMethod.getModifiers().contains(JavaModifier.PUBLIC)) {
+            return false;
+        }
+        final Optional<? extends JavaAnnotation<?>> onCaller = callerMethod.tryGetAnnotationOfType(SPRING_TRANSACTIONAL);
+        final Optional<? extends JavaAnnotation<?>> ofCaller = onCaller.isPresent() ? onCaller : callerMethod.getOwner().tryGetAnnotationOfType(SPRING_TRANSACTIONAL);
+        final var ofTarget = target.tryGetAnnotationOfType(SPRING_TRANSACTIONAL);
+        if (ofCaller.isEmpty() || ofTarget.isEmpty()) {
+            return false;
+        }
+        final var declared = attributesOf(ofTarget.get());
+        final var propagation = declared.getOrDefault("propagation", "REQUIRED");
+        return !propagation.endsWith("REQUIRES_NEW") && !propagation.endsWith("NESTED") && declared.equals(attributesOf(ofCaller.get()));
+    }
+
+    private static Map<String, String> attributesOf(JavaAnnotation<?> annotation) {
+        final Map<String, String> attributes = new TreeMap<>();
+        annotation.getProperties().forEach((name, value) -> attributes.put(name, value instanceof Object[] values ? Arrays.deepToString(values) : String.valueOf(value)));
+        return attributes;
+    }
 
     private static boolean isEffectivelyTransactional(JavaMethod method) {
         return method.isMetaAnnotatedWith("org.springframework.transaction.annotation.Transactional")

@@ -81,8 +81,9 @@ public class ChecksTest {
     @Test
     public void sameClassInvocationsOfTransactionalMethodsAreReported() {
         final var violations = violationsOf(TransactionRules.noSelfInvocationOfProxiedMethods(FIXTURES));
-        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertEquals(3, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("SelfInvoking.caller() self-invokes SelfInvoking.transactionalMethod() (@Transactional)")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("SelfInvoking.callerExpectingAnotherTransaction() self-invokes SelfInvoking.inItsOwnTransaction()")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("ConstructorSelfInvoker.<init>() self-invokes ConstructorSelfInvoker.transactionalMethod()")), () -> violations.toString());
     }
 

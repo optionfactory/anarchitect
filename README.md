@@ -124,6 +124,9 @@ Spring implements `@Transactional`, `@Async` and the cache annotations with prox
 Same-class calls (including from constructors) bypass the proxy, so the annotation on
 the target is silently ignored — the rules flag these self-invocations, which are a
 classic source of "my transaction/async/cache never happened" bugs.
+One case is let through: a public `@Transactional` method calling another one declared
+exactly the same way, which would only have joined the caller's transaction (not
+`REQUIRES_NEW` or `NESTED`, which ask for a transaction of their own).
 
 ## Entities are a persistence detail
 
