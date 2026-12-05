@@ -1,5 +1,6 @@
 package net.optionfactory.anarchitect.validation;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
 import com.tngtech.archunit.core.domain.JavaType;
@@ -118,7 +119,7 @@ public class ValidationRules {
             }
         }
         for (final var field : type.toErasure().getAllFields()) {
-            if (field.getAnnotations().stream().anyMatch(a -> isConstraintAnnotation(a.getRawType().getName()))) {
+            if (field.getAnnotations().stream().anyMatch(a -> isConstraint(a.getRawType()))) {
                 return true;
             }
             if (declaresConstraints(field.getType(), visited)) {
@@ -128,8 +129,9 @@ public class ValidationRules {
         return false;
     }
 
-    private static boolean isConstraintAnnotation(String annotationName) {
-        return annotationName.startsWith("jakarta.validation.constraints.") || annotationName.startsWith("javax.validation.constraints.");
+    /// The built-in constraints and the ones a project or a library defines are all marked `@Constraint`.
+    private static boolean isConstraint(JavaClass annotation) {
+        return annotation.isAnnotatedWith("jakarta.validation.Constraint") || annotation.isAnnotatedWith("javax.validation.Constraint");
     }
 
 }

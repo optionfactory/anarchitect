@@ -176,7 +176,8 @@ belongs on a business key or a DTO, not on the entity.
 
 Request payloads are validated for real: `@Valid` is present (a body of plain values,
 such as a boolean or a set of ids, has nothing to cascade into and is exempt), the validated type
-actually declares constraints (an empty constraint set validates nothing), controllers
+actually declares constraints (an empty constraint set validates nothing; any annotation
+marked `@Constraint` counts, the built-in ones and the ones a project defines), controllers
 do not carry class-level `@Validated` (unified method validation makes it redundant
 and changes exception mapping), endpoints declare their HTTP verbs, and handlers are
 public so Spring dispatches to them.

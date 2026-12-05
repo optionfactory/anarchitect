@@ -224,6 +224,13 @@ public class ChecksTest {
     }
 
     @Test
+    public void validRequestBodiesWithoutAnyConstraintAreReported() {
+        final var violations = violationsOf(ValidationRules.requestBodyTypesShouldDeclareConstraints(FIXTURES));
+        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("RequestBodyController.validWithoutConstraints("), () -> violations.toString());
+    }
+
+    @Test
     public void transactionalEventListenersWithoutFallbackAreReported() {
         final var violations = violationsOf(PropagationRules.transactionalEventListenersMustDeclareFallbackExecution(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
