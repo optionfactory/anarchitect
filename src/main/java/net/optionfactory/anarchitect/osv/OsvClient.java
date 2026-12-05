@@ -7,6 +7,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,9 +19,15 @@ public class OsvClient {
 
     private final JsonMapper mapper;
     private final HttpClient httpClient;
+    private final URI endpoint;
 
     public OsvClient(JsonMapper mapper) {
+        this(mapper, URI.create("https://api.osv.dev/v1/querybatch"));
+    }
+
+    OsvClient(JsonMapper mapper, URI endpoint) {
         this.mapper = mapper;
+        this.endpoint = endpoint;
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
@@ -37,7 +44,7 @@ public class OsvClient {
     public record OsvBatchResponse(List<OsvResult> results) {
 
         @JsonIgnoreProperties(ignoreUnknown = true)
-        public record OsvResult(List<OsvVulnerability> vulns) {
+        public record OsvResult(List<OsvVulnerability> vulns, String next_page_token) {
 
             @JsonIgnoreProperties(ignoreUnknown = true)
             public record OsvVulnerability(String id) {
@@ -58,37 +65,53 @@ public class OsvClient {
         return result;
     }
 
-    private void queryBatchChunk(List<ArtifactInfo> artifacts, Map<ArtifactInfo, List<String>> result) throws IOException, InterruptedException {
-        if (artifacts.isEmpty()) {
-            return;
-        }
+    /// What is still to ask about an artifact: its first page (no token) or the page a previous answer pointed to.
+    private record Pending(ArtifactInfo artifact, String pageToken) {
 
-        final var queries = artifacts.stream()
-                .map(a -> Map.of("package", Map.of("name", a.coords(), "ecosystem", "Maven"), "version", a.version()))
-                .toList();
-
-        final var request = HttpRequest.newBuilder()
-                .uri(URI.create("https://api.osv.dev/v1/querybatch"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(Map.of("queries", queries))))
-                .timeout(Duration.ofSeconds(60))
-                .build();
-
-        final var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() != 200) {
-            throw new IllegalStateException("failed to query osv: status " + response.statusCode());
-        }
-
-        final var batchResponse = mapper.readValue(response.body(), OsvBatchResponse.class);
-        final var results = batchResponse.results() != null ? batchResponse.results() : List.<OsvResult>of();
-
-        for (int i = 0; i < results.size() && i < artifacts.size(); i++) {
-            final var vulns = results.get(i).vulns();
-            if (vulns != null && !vulns.isEmpty()) {
-                result.put(artifacts.get(i), vulns.stream()
-                        .map(OsvVulnerability::id)
-                        .toList());
+        Map<String, Object> query() {
+            final var query = new HashMap<String, Object>();
+            query.put("package", Map.of("name", artifact.coords(), "ecosystem", "Maven"));
+            query.put("version", artifact.version());
+            if (pageToken != null) {
+                query.put("page_token", pageToken);
             }
+            return query;
+        }
+    }
+
+    /// OSV answers in pages: a result carrying `next_page_token` is incomplete, and only its query is asked again,
+    /// with that token, until no result carries one.
+    private void queryBatchChunk(List<ArtifactInfo> artifacts, Map<ArtifactInfo, List<String>> result) throws IOException, InterruptedException {
+        var pending = artifacts.stream().map(a -> new Pending(a, null)).toList();
+        while (!pending.isEmpty()) {
+            final var request = HttpRequest.newBuilder()
+                    .uri(endpoint)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(Map.of("queries", pending.stream().map(Pending::query).toList()))))
+                    .timeout(Duration.ofSeconds(60))
+                    .build();
+
+            final var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new IllegalStateException("failed to query osv: status " + response.statusCode());
+            }
+
+            final var batchResponse = mapper.readValue(response.body(), OsvBatchResponse.class);
+            final var results = batchResponse.results() != null ? batchResponse.results() : List.<OsvResult>of();
+
+            final var incomplete = new ArrayList<Pending>();
+            for (int i = 0; i < results.size() && i < pending.size(); i++) {
+                final var artifact = pending.get(i).artifact();
+                final var vulns = results.get(i).vulns();
+                if (vulns != null && !vulns.isEmpty()) {
+                    result.computeIfAbsent(artifact, a -> new ArrayList<>()).addAll(vulns.stream().map(OsvVulnerability::id).toList());
+                }
+                final var nextPageToken = results.get(i).next_page_token();
+                if (nextPageToken != null && !nextPageToken.isBlank()) {
+                    incomplete.add(new Pending(artifact, nextPageToken));
+                }
+            }
+            pending = incomplete;
         }
     }
 }
