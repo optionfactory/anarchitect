@@ -46,14 +46,14 @@ public class ValidationRules {
                             final var hasRequestBody = param.isAnnotatedWith("org.springframework.web.bind.annotation.RequestBody");
                             final var hasValid = param.isAnnotatedWith("jakarta.validation.Valid");
 
-                            if (hasRequestBody && !hasValid) {
+                            if (hasRequestBody && !hasValid && !holdsOnlyValues(param.getType())) {
                                 events.add(SimpleConditionEvent.violated(method, "@RequestBody parameter #%d (%s) without @Valid in %s".formatted(param.getIndex() + 1, param.getRawType().getSimpleName(), Names.describe(method, rootPackage))));
                             }
                         }
                     }
 
                 })
-                .as("@RequestBody parameters should be annotated with @Valid")
+                .as("@RequestBody parameters should be annotated with @Valid (a body of plain values has nothing to cascade into and is exempt)")
                 .allowEmptyShould(true);
         return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
     }
@@ -81,6 +81,27 @@ public class ValidationRules {
                 .as("@Valid on @RequestBody types declaring no constraints has no effect: add constraints or drop @Valid")
                 .allowEmptyShould(true);
         return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+    }
+
+    /// A primitive, string, number, enum or date, or a collection of those: `@Valid` has nothing to cascade into,
+    /// and constraints declared on the parameter itself are checked by method validation without it.
+    private static boolean holdsOnlyValues(JavaType type) {
+        final var erasure = type.toErasure();
+        if (erasure.isArray()) {
+            return holdsOnlyValues(erasure.getBaseComponentType());
+        }
+        if (type instanceof JavaParameterizedType ptype) {
+            final var container = erasure.isAssignableTo("java.util.Collection") || erasure.isAssignableTo("java.util.Map") || erasure.isAssignableTo("java.util.Optional");
+            return container && ptype.getActualTypeArguments().stream().allMatch(ValidationRules::holdsOnlyValues);
+        }
+        return erasure.isPrimitive()
+                || erasure.isEnum()
+                || erasure.isAssignableTo("java.lang.CharSequence")
+                || erasure.isAssignableTo("java.lang.Number")
+                || erasure.isEquivalentTo(Boolean.class)
+                || erasure.isEquivalentTo(Character.class)
+                || erasure.isEquivalentTo(java.util.UUID.class)
+                || erasure.getPackageName().equals("java.time");
     }
 
     private static boolean declaresConstraints(JavaType type, Set<String> visited) {

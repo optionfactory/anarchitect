@@ -12,6 +12,7 @@ import net.optionfactory.anarchitect.logging.LoggingRules;
 import net.optionfactory.anarchitect.transactions.PropagationRules;
 import net.optionfactory.anarchitect.transactions.TransactionRules;
 import net.optionfactory.anarchitect.transactions.TxRequiringReachability;
+import net.optionfactory.anarchitect.validation.ValidationRules;
 import net.optionfactory.anarchitect.web.WebRules;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
@@ -197,6 +198,14 @@ public class ChecksTest {
         final var violations = violationsOf(TransactionRules.transactionalMethodsMustNotCallFacades(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.getFirst().contains("TxFacadeCaller.orchestrate() is @Transactional and calls PersistenceFacade"), () -> violations.toString());
+    }
+
+    @Test
+    public void requestBodiesWithoutValidAreReportedUnlessTheyHoldOnlyValues() {
+        final var violations = violationsOf(ValidationRules.requestBodyIsValid(FIXTURES));
+        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("RequestBodyController.payload(")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("MassAssignmentController.save(")), () -> violations.toString());
     }
 
     @Test
