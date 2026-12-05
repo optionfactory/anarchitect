@@ -215,6 +215,21 @@ check reads the effective model, so configuration inherited from a parent POM or
 properties the mapper does not map, so renames and new fields go unnoticed until
 runtime; `ERROR` turns that drift into a compile-time failure.
 
+## Beyond the recommended set
+
+`-Danarchitect.tags=ALL` adds rules that need a reading before they are acted on:
+
+- **Dead code**: a method nothing reaches from an entry point (request handlers,
+  scheduled methods, `@Configuration` classes, overrides of library methods) is
+  reported. Method references keep their target alive, and the members of an
+  annotation are never reported. Code reached only through reflection (templates,
+  serializers) still is.
+- **Package cycles**: the packages under the root must be free of cycles; every
+  sub-package is a slice of its own.
+- **Trailing slashes**: controller paths either all end with a slash or none does.
+- **`String` response bodies**: `@ResponseBody` methods returning `String` are listed
+  for a second look, since their content type depends on negotiation.
+
 # Organization
 
 Rules live in topic packages under `net.optionfactory.anarchitect` (`transactions`,

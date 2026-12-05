@@ -43,7 +43,8 @@ public class DeadCodeReachabilityRule implements ArchRule {
         final Set<JavaMethod> aliveMethods = computeAliveMethods(classes, basePackage);
         final ConditionEvents events = ConditionEvents.Factory.create();
         for (final JavaClass clazz : classes) {
-            if (!clazz.getPackageName().startsWith(basePackage)) {
+            // the members of an annotation are read through reflection, never called
+            if (!clazz.getPackageName().startsWith(basePackage) || clazz.isAnnotation()) {
                 continue;
             }
             for (final JavaMethod method : clazz.getMethods()) {

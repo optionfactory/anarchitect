@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.util.List;
 import net.optionfactory.anarchitect.crypto.CryptoRules;
+import net.optionfactory.anarchitect.deadcode.DeadCodeRules;
 import net.optionfactory.anarchitect.dependencies.DependencyRules;
 import net.optionfactory.anarchitect.determinism.DeterminismRules;
 import net.optionfactory.anarchitect.entities.EntityRules;
@@ -246,6 +247,14 @@ public class ChecksTest {
         final var violations = violationsOf(TransactionRules.facadesDoNotCallFacades(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.getFirst().contains("Facade OrchestratingFacade.orchestrate() calls PersistenceFacade"), () -> violations.toString());
+    }
+
+    @Test
+    public void methodsNothingReachesAreReportedAsDeadCode() {
+        final var violations = violationsOf(DeadCodeRules.noDeadCode(FIXTURES));
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("DeadCodeUser.unused()")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("DeadCodeUser.usedByReference")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("Marker.value()")), () -> violations.toString());
     }
 
     @Test
