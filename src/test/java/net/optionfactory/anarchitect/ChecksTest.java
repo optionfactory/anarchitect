@@ -4,12 +4,14 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.util.List;
 import net.optionfactory.anarchitect.crypto.CryptoRules;
+import net.optionfactory.anarchitect.cycles.CyclesRules;
 import net.optionfactory.anarchitect.deadcode.DeadCodeRules;
 import net.optionfactory.anarchitect.dependencies.DependencyRules;
 import net.optionfactory.anarchitect.determinism.DeterminismRules;
 import net.optionfactory.anarchitect.entities.EntityRules;
 import net.optionfactory.anarchitect.equality.EqualityRules;
 import net.optionfactory.anarchitect.jdk.ObsoleteJdkRules;
+import net.optionfactory.anarchitect.jsonb.JsonbRules;
 import net.optionfactory.anarchitect.logging.LoggingRules;
 import net.optionfactory.anarchitect.transactions.PropagationRules;
 import net.optionfactory.anarchitect.transactions.TransactionRules;
@@ -262,6 +264,28 @@ public class ChecksTest {
         final var violations = violationsOf(WebRules.facadesCallsPerControllerMethod(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.getFirst().contains("OrchestratingController.twoFacades() calls 2 Facades (NeverFacade, PersistenceFacade)"), () -> violations.toString());
+    }
+
+    @Test
+    public void jsonbValuesComparedByIdentityAreReported() {
+        final var violations = violationsOf(JsonbRules.valueEquality());
+        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("JsonbOwner.comparedByIdentity"), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("JsonbOwner$Identity does not implement value equality"), () -> violations.toString());
+    }
+
+    @Test
+    public void packagesDependingOnEachOtherAreReportedAsACycle() {
+        final var violations = violationsOf(CyclesRules.noCycles(FIXTURES));
+        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("cycle.first") && violations.getFirst().contains("cycle.second"), () -> violations.toString());
+    }
+
+    @Test
+    public void thePathsAgainstTheTrailingSlashConventionAreReported() {
+        final var violations = violationsOf(WebRules.controllerEndpointsHaveConsistentTrailingSlashes());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("with trailing slash: '/trailing/'")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("without trailing slash")), () -> violations.toString());
     }
 
     @Test
