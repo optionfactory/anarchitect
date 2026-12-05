@@ -10,7 +10,6 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.HashSet;
 import java.util.Set;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -24,7 +23,7 @@ public class ValidationRules {
                 .should().notBeMetaAnnotatedWith("org.springframework.validation.annotation.Validated")
                 .as("@Controllers should not be meta-annotated with @Validated: use spring unified method validation instead")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule noMethodValidationPostProcessorBeans() {
@@ -33,7 +32,7 @@ public class ValidationRules {
                 .should().notBeAnnotatedWith("org.springframework.context.annotation.Bean")
                 .as("MethodValidationPostProcessor @Bean should not be defined: rely on spring unified method validation instead")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule requestBodyIsValid(String rootPackage) {
@@ -56,7 +55,7 @@ public class ValidationRules {
                 })
                 .as("@RequestBody parameters should be annotated with @Valid (a body of plain values has nothing to cascade into and is exempt)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule requestBodyTypesShouldDeclareConstraints(String rootPackage) {
@@ -81,7 +80,7 @@ public class ValidationRules {
                 })
                 .as("@Valid on @RequestBody types declaring no constraints has no effect: add constraints or drop @Valid")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
     /// A primitive, string, number, enum or date, or a collection of those: `@Valid` has nothing to cascade into,

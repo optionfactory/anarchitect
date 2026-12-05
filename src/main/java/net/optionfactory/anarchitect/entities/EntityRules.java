@@ -13,7 +13,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -40,7 +39,7 @@ public class EntityRules {
                 .as("Entities should not implement custom equals or hashCode to avoid breaking Hibernate proxy equality and collection state transitions")
                 .allowEmptyShould(true);
 
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule facadesShouldNotLeakDetachedEntities(String rootPackage) {
@@ -49,7 +48,7 @@ public class EntityRules {
                 .should(notLeakEntityInstances("Method", "leaks", rootPackage))
                 .as("public Facade methods should not leak @Entity instances")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule controllersDoNotReturnEntities(String rootPackage) {
@@ -59,7 +58,7 @@ public class EntityRules {
                 .should(notLeakEntityInstances("Controller", "returns", rootPackage))
                 .as("@Controllers should not return @Entity instances")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule requestParametersShouldNotBindEntities(String rootPackage) {
@@ -93,7 +92,7 @@ public class EntityRules {
                 })
                 .as("@RequestBody/@ModelAttribute parameters should not bind @Entity instances: client-controlled mass assignment; accept a DTO instead")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule oneToManyFieldsShouldDeclareMappedBy(String rootPackage) {
@@ -124,7 +123,7 @@ public class EntityRules {
                 })
                 .as("unidirectional @OneToMany fields are mapped with a join table and an extra UPDATE per element: possibly a valid design decision")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
     private static final List<String> TO_ONE_ASSOCIATIONS = List.of(
@@ -161,7 +160,7 @@ public class EntityRules {
                 })
                 .as("ToOne associations default to EAGER fetch, causing cartesian products and N+1 selects: declare an explicit fetch (explicit fetch = EAGER is a valid design decision and is accepted); note that entity graphs compose with LAZY (promoting lazy associations to eager per query) but cannot reliably demote statically-EAGER associations, making LAZY plus entity graphs the preferred alternative")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
     private static ArchCondition<JavaMethod> notLeakEntityInstances(String subject, String verb, String rootPackage) {

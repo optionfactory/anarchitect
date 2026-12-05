@@ -6,7 +6,6 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.stream.Collectors;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -38,7 +37,7 @@ public class DependencyRules {
                 })
                 .as("org.apache.commons libraries should not be used directly: a long CVE history (commons-collections deserialization gadgets, commons-text Text4Shell, commons-compress archive DoS) and little value over the modern jdk, so they only enlarge the attack surface; prefer jdk or valid equivalents")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     private static String commonsPackageOf(String className) {

@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import net.optionfactory.anarchitect.invocations.Invocations;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -32,7 +31,7 @@ public class TransactionRules {
                 .should().notBeInterfaces()
                 .as("Facades should not be interfaces")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule facadesAreTransactional(String rootPackage) {
@@ -61,7 +60,7 @@ public class TransactionRules {
                 })
                 .as("public Facade methods should be @Transactional (org.springframework, not jakarta)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule transactionalAnnotatedMethodsArePublic() {
@@ -71,7 +70,7 @@ public class TransactionRules {
                 .should().bePublic()
                 .as("methods that are annotated with @Transactional should be public")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule transactionalMethodsMustNotCallFacades(String rootPackage) {
@@ -98,7 +97,7 @@ public class TransactionRules {
                 })
                 .as("facades are the transaction boundary: transactional code must not call facade methods, as the facade would join the caller's transaction instead of rooting its own")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule facadesDoNotCallFacades(String rootPackage) {
@@ -120,7 +119,7 @@ public class TransactionRules {
                 })
                 .as("Facades should not call other Facades")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule noSelfInvocationOfProxiedMethods(String rootPackage) {
@@ -155,7 +154,7 @@ public class TransactionRules {
                 })
                 .as("methods should not self-invoke same-class methods carrying @Transactional/@Async/@Cacheable annotations: self-invocation bypasses the proxy and the annotations are silently ignored")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule cacheableAndCachePutAreMutuallyExclusive(String rootPackage) {
@@ -175,7 +174,7 @@ public class TransactionRules {
                 })
                 .as("@Cacheable and @CachePut should not be combined on the same method: conflicting cache semantics")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     private static List<String> proxyEnforcedAnnotationsOf(JavaMethod method) {

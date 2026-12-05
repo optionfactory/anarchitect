@@ -14,7 +14,6 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.Set;
 import java.util.function.Function;
 import net.optionfactory.anarchitect.invocations.Invocations;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -52,7 +51,7 @@ public class DeterminismRules {
                 })
                 .as("use the now(ZoneId) or now(Clock) overloads instead of the no-args method: wall-clock types depend on the JVM default timezone")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule noStaticNonThreadSafeDateFormatters(String rootPackage) {
@@ -72,7 +71,7 @@ public class DeterminismRules {
                 })
                 .as("static SimpleDateFormat/Calendar fields are not thread-safe")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule mutableDateFieldsShouldNotLiveInSingletonBeans(String rootPackage) {
@@ -96,7 +95,7 @@ public class DeterminismRules {
                 })
                 .as("SimpleDateFormat/Calendar fields in singleton beans are shared across all requests and are not thread-safe: use immutable java.time types")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     private static boolean hasPrototypeScope(JavaClass owner) {
@@ -132,7 +131,7 @@ public class DeterminismRules {
                 })
                 .as("java.util.Date() and Calendar.getInstance() depend on the JVM default timezone and are mutable: use java.time")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
     public static TaggedRule stringCaseConversionsShouldSpecifyLocale(String rootPackage) {
@@ -155,7 +154,7 @@ public class DeterminismRules {
                 })
                 .as("use the toUpperCase(Locale)/toLowerCase(Locale) overloads: the no-arg ones depend on the JVM default locale (e.g. Turkish i)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule stringOperationsShouldSpecifyCharset(String rootPackage) {
@@ -193,7 +192,7 @@ public class DeterminismRules {
                 })
                 .as("new String(byte[]), getBytes(), InputStreamReader/OutputStreamWriter without a Charset use the platform default charset: pass an explicit Charset (e.g. StandardCharsets.UTF_8)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     private static boolean isByteArray(JavaType type) {

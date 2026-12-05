@@ -31,10 +31,16 @@ public class Checks {
         FAILURE;
     }
 
-    public record TaggedRule(ArchRule rule, ViolationType violationType, Set<RuleTags> tags) {
+    public record TaggedRule(ArchRule rule, ViolationType violationType, boolean recommended) {
 
-        public static TaggedRule of(ArchRule rule, ViolationType violationType, RuleTags... tags) {
-            return new TaggedRule(rule, violationType, Set.copyOf(List.of(tags)));
+        /// A rule of the recommended set, which `ALL` runs too.
+        public static TaggedRule recommended(ArchRule rule, ViolationType violationType) {
+            return new TaggedRule(rule, violationType, true);
+        }
+
+        /// A rule only `ALL` runs: its findings need a reading before they are acted on.
+        public static TaggedRule additional(ArchRule rule, ViolationType violationType) {
+            return new TaggedRule(rule, violationType, false);
         }
     }
 
@@ -83,7 +89,7 @@ public class Checks {
                 DeadCodeRules.noDeadCode(ancestorPackage),
                 WebRules.doubleCheckControllerMethodsReturningString()
         ).stream()
-                .filter(tr -> tr.tags().stream().anyMatch(t -> configuredTags.contains(t)))
+                .filter(tr -> configuredTags.contains(RuleTags.ALL) || (tr.recommended() && configuredTags.contains(RuleTags.RECOMMENDED)))
                 .toArray(i -> new TaggedRule[i]);
     }
 

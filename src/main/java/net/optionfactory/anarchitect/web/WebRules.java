@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import net.optionfactory.anarchitect.invocations.Invocations;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -26,7 +25,7 @@ public class WebRules {
                 .should().bePublic()
                 .as("@RequestMapping methods should be public: spring dispatches to public handlers")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule controllersShouldNotCallRepositories(String rootPackage) {
@@ -53,7 +52,7 @@ public class WebRules {
                 })
                 .as("@Controllers should not call repositories directly (@Repository beans, Spring Data repositories, EntityManager): route through a facade to keep the transaction boundary")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule requestMappingShouldDeclareHttpMethod(String rootPackage) {
@@ -78,7 +77,7 @@ public class WebRules {
                 })
                 .as("@RequestMapping methods should declare an http method: without it the endpoint accepts every verb (also a csrf surface)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule facadesCallsPerControllerMethod(String rootPackage) {
@@ -100,7 +99,7 @@ public class WebRules {
                 })
                 .as("@Controllers should call at most one Facade to preserve transaction integrity")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule controllerEndpointsHaveConsistentTrailingSlashes() {
@@ -149,7 +148,7 @@ public class WebRules {
                 })
                 .as("@Controllers endpoints should consistently either all end with a slash or all NOT end with a slash")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL);
+        return TaggedRule.additional(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule doubleCheckControllerMethodsReturningString() {
@@ -159,7 +158,7 @@ public class WebRules {
                 .should().notHaveRawReturnType(String.class)
                 .as("double check @ResponseBody controller methods returning String: they serialize as text/plain or application/json depending on media type negotiation")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL);
+        return TaggedRule.additional(rule, ViolationType.WARNING);
     }
 
 }

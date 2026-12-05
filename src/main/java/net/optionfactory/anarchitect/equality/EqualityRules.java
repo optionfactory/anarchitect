@@ -6,7 +6,6 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.List;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 
@@ -35,7 +34,7 @@ public class EqualityRules {
                 })
                 .as("equals and hashCode should be overridden in pairs: unpaired overrides break hashed collections (@Entity classes are exempt: hibernate proxies)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     private static boolean overrides(JavaClass clazz, String name, String... rawParameterTypes) {

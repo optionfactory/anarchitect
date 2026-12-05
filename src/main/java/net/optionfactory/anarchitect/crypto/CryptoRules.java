@@ -9,7 +9,6 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.optionfactory.anarchitect.invocations.Invocations;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -46,7 +45,7 @@ public class CryptoRules {
                 })
                 .as("digest-based and plain text password encoders (MessageDigest, Md4, LdapSha, Standard, NoOp) are broken for security purposes: use BCrypt, PBKDF2 or Argon2")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
 }

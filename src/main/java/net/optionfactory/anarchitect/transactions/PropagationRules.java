@@ -8,7 +8,6 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.Optional;
 import java.util.Set;
-import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
@@ -41,7 +40,7 @@ public class PropagationRules {
                 })
                 .as("persistence facades are transaction roots: facade methods reaching a repository must use plain @Transactional (REQUIRED): every caller is provably non-transactional, so REQUIRED creates the root transaction, while NEVER/NOT_SUPPORTED/SUPPORTS leave repository calls without a session (unless the method demarcates its own transactions through TransactionOperations)")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule nonPersistenceFacadesMustDeclareNever(String rootPackage, TxRequiringReachability reachability) {
@@ -66,7 +65,7 @@ public class PropagationRules {
                 })
                 .as("facades that neither reach a repository nor publish transactional events should be marked @Transactional(propagation = NEVER): no transaction is created or joined, and accidental wrapping throws")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.WARNING, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.WARNING);
     }
 
     public static TaggedRule facadeMethodsMustNotDeclareMandatoryOrNested(String rootPackage) {
@@ -89,7 +88,7 @@ public class PropagationRules {
                 })
                 .as("public facade methods must not declare MANDATORY or NESTED: facades are transaction roots called from non-transactional controllers, so MANDATORY throws at runtime, and JpaTransactionManager does not support NESTED savepoints")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     public static TaggedRule transactionalEventListenersMustDeclareFallbackExecution(String rootPackage) {
@@ -114,7 +113,7 @@ public class PropagationRules {
                 })
                 .as("@TransactionalEventListener not in AFTER_ROLLBACK phase should declare fallbackExecution = true: otherwise events published from non-transactional code (e.g. NEVER-marked facades) are silently dropped")
                 .allowEmptyShould(true);
-        return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
+        return TaggedRule.recommended(rule, ViolationType.FAILURE);
     }
 
     /// The propagation a method runs with: its own `@Transactional`, or the one on its class when the method
