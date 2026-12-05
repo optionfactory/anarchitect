@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -80,7 +81,7 @@ public class TransactionRules {
                         if (!isEffectivelyTransactional(method)) {
                             return;
                         }
-                        final var facades = method.getMethodCallsFromSelf().stream()
+                        final var facades = Invocations.ofMethods(method).stream()
                                 .map(call -> call.getTargetOwner())
                                 .filter(target -> !target.equals(method.getOwner()))
                                 .filter(target -> !method.getOwner().isAssignableTo(target.getName()))
@@ -110,7 +111,7 @@ public class TransactionRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var callees = method.getMethodCallsFromSelf().stream()
+                        final var callees = Invocations.ofMethods(method).stream()
                                 .map(call -> call.getTargetOwner())
                                 .filter(target -> !target.equals(method.getOwner()))
                                 .filter(target -> !method.getOwner().isAssignableTo(target.getName()))
@@ -142,9 +143,8 @@ public class TransactionRules {
                             return;
                         }
                         final Map<String, JavaMethod> sameClassTargets = new LinkedHashMap<>();
-                        for (final var call : codeUnit.getMethodCallsFromSelf()) {
-                            final var target = call.getTarget().resolveMember().orElse(null);
-                            if (target == null || target.getDescription().equals(codeUnit.getDescription())) {
+                        for (final var call : Invocations.ofMethods(codeUnit)) {
+                            if (!(call.getTarget().resolveMember().orElse(null) instanceof JavaMethod target) || target.getDescription().equals(codeUnit.getDescription())) {
                                 continue;
                             }
                             if (!target.getOwner().equals(codeUnit.getOwner())) {

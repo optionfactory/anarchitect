@@ -1,7 +1,7 @@
 package net.optionfactory.anarchitect.determinism;
 
 import com.tngtech.archunit.core.domain.AccessTarget;
-import com.tngtech.archunit.core.domain.JavaCall;
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaField;
@@ -13,6 +13,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.Set;
 import java.util.function.Function;
+import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -112,7 +113,7 @@ public class DeterminismRules {
                         if (codeUnit.getModifiers().contains(JavaModifier.SYNTHETIC)) {
                             return;
                         }
-                        for (final var call : codeUnit.getConstructorCallsFromSelf()) {
+                        for (final var call : Invocations.ofConstructors(codeUnit)) {
                             final var target = call.getTarget();
                             if (target.getOwner().getName().equals("java.util.Date") && target.getParameterTypes().isEmpty()) {
                                 report(codeUnit, call, events, rootPackage, "instantiates java.util.Date(): prefer java.time types");
@@ -163,7 +164,7 @@ public class DeterminismRules {
                         if (codeUnit.getModifiers().contains(JavaModifier.SYNTHETIC)) {
                             return;
                         }
-                        for (final var call : codeUnit.getConstructorCallsFromSelf()) {
+                        for (final var call : Invocations.ofConstructors(codeUnit)) {
                             final var target = call.getTarget();
                             final var params = target.getParameterTypes();
                             final var owner = target.getOwner().getName();
@@ -197,10 +198,10 @@ public class DeterminismRules {
         return erased.isArray() && erased.getComponentType().getName().equals("byte");
     }
 
-    private interface CallViolation extends Function<AccessTarget.MethodCallTarget, String> {
+    private interface CallViolation extends Function<AccessTarget.CodeUnitAccessTarget, String> {
     }
 
-    private static void report(JavaCodeUnit codeUnit, JavaCall<?> call, ConditionEvents events, String rootPackage, String message) {
+    private static void report(JavaCodeUnit codeUnit, JavaAccess<?> call, ConditionEvents events, String rootPackage, String message) {
         events.add(SimpleConditionEvent.violated(codeUnit,
                 "%s %s %s in (%s:%d)".formatted(Names.subjectOf(codeUnit), Names.describe(codeUnit, rootPackage), message, Names.sourceFileName(call), call.getLineNumber())));
     }
@@ -209,7 +210,7 @@ public class DeterminismRules {
         if (codeUnit.getModifiers().contains(JavaModifier.SYNTHETIC)) {
             return;
         }
-        for (final var call : codeUnit.getMethodCallsFromSelf()) {
+        for (final var call : Invocations.ofMethods(codeUnit)) {
             final var message = violation.apply(call.getTarget());
             if (message.isEmpty()) {
                 continue;

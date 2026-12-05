@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class DeterminismUser {
 
@@ -21,6 +23,14 @@ public class DeterminismUser {
 
     public LocalDate withZone(ZoneId zone) {
         return LocalDate.now(zone);
+    }
+
+    public Function<String, String> noLocaleByReference() {
+        return String::toLowerCase;
+    }
+
+    public Supplier<LocalDate> noZoneByReference() {
+        return LocalDate::now;
     }
 
     public Instant instant() {

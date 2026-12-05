@@ -74,6 +74,10 @@ universal truths: a codebase with a different layering, a service-oriented
 transaction model, or deliberate EAGER fetching will disagree with several of them,
 and that is fine.
 
+Wherever a rule looks at what code calls, a method reference counts as a call:
+`String::toLowerCase`, `this::save` and `Date::new` are checked like the calls they
+stand for.
+
 ## Layering and the transaction boundary
 
 The application layer is organized around **facades**: use-case oriented beans that own

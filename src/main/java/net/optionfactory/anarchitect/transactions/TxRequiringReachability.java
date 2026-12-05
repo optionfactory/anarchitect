@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.optionfactory.anarchitect.invocations.Invocations;
 
 public class TxRequiringReachability {
 
@@ -48,7 +49,7 @@ public class TxRequiringReachability {
         queue.add(start);
         while (!queue.isEmpty() && !(repository && eventPublication && programmaticTransaction)) {
             final var current = queue.poll();
-            for (final var call : current.getMethodCallsFromSelf()) {
+            for (final var call : Invocations.ofMethods(current)) {
                 final var target = call.getTarget().resolveMember().orElse(null);
                 if (target == null) {
                     continue;

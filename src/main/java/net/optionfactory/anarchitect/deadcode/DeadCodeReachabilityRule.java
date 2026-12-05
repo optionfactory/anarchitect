@@ -3,7 +3,6 @@ package net.optionfactory.anarchitect.deadcode;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
-import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.core.domain.JavaParameterizedType;
@@ -18,6 +17,7 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Set;
+import net.optionfactory.anarchitect.invocations.Invocations;
 
 public class DeadCodeReachabilityRule implements ArchRule {
 
@@ -79,10 +79,8 @@ public class DeadCodeReachabilityRule implements ArchRule {
         }
         while (!queue.isEmpty()) {
             final JavaMethod current = queue.poll();
-            for (final JavaMethodCall call : current.getMethodCallsFromSelf()) {
-                final java.util.Optional<JavaMethod> targetMethodOpt = call.getTarget().resolveMember();
-                if (targetMethodOpt.isPresent()) {
-                    final JavaMethod target = targetMethodOpt.get();
+            for (final var call : Invocations.ofMethods(current)) {
+                if (call.getTarget().resolveMember().orElse(null) instanceof JavaMethod target) {
                     // Unroll concrete interface implementations and virtual subclass method overrides
                     for (final JavaClass subClass : target.getOwner().getAllSubclasses()) {
                         subClass.getAllMethods().stream().filter(m -> m.getName().equals(target.getName()) && m.getRawParameterTypes().equals(target.getRawParameterTypes())).findFirst().ifPresent(concreteMethod -> {

@@ -10,6 +10,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -33,7 +34,7 @@ public class WebRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var repositories = method.getMethodCallsFromSelf().stream()
+                        final var repositories = Invocations.ofMethods(method).stream()
                                 .map(call -> call.getTargetOwner())
                                 .filter(owner -> owner.isMetaAnnotatedWith("org.springframework.stereotype.Repository"))
                                 .map(owner -> owner.getSimpleName())
@@ -85,7 +86,7 @@ public class WebRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var facades = method.getMethodCallsFromSelf().stream()
+                        final var facades = Invocations.ofMethods(method).stream()
                                 .map(call -> call.getTargetOwner())
                                 .filter(targetClass -> targetClass.getSimpleName().contains("Facade"))
                                 .map(targetClass -> targetClass.getSimpleName())

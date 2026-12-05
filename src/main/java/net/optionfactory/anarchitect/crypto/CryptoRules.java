@@ -7,6 +7,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import java.util.Set;
+import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -29,7 +30,7 @@ public class CryptoRules {
                         if (codeUnit.getModifiers().contains(JavaModifier.SYNTHETIC)) {
                             return;
                         }
-                        for (final var call : codeUnit.getConstructorCallsFromSelf()) {
+                        for (final var call : Invocations.ofConstructors(codeUnit)) {
                             final var owner = call.getTarget().getOwner();
                             if (LEGACY_PASSWORD_ENCODERS.contains(owner.getName())) {
                                 events.add(SimpleConditionEvent.violated(codeUnit,

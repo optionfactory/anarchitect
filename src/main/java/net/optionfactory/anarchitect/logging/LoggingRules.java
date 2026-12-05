@@ -6,6 +6,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
+import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
@@ -30,7 +31,7 @@ public class LoggingRules {
                                                 .formatted(Names.subjectOf(codeUnit), Names.describe(codeUnit, rootPackage), target.getOwner().getSimpleName(), target.getName(), Names.sourceFileName(access), access.getLineNumber())));
                             }
                         }
-                        for (final var call : codeUnit.getMethodCallsFromSelf()) {
+                        for (final var call : Invocations.ofMethods(codeUnit)) {
                             final var target = call.getTarget();
                             final var isPrintStackTrace = target.getOwner().isAssignableTo("java.lang.Throwable")
                                     && target.getName().equals("printStackTrace")
