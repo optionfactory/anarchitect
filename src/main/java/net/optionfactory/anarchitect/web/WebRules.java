@@ -16,6 +16,7 @@ import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
 import net.optionfactory.anarchitect.persistence.Repositories;
+import net.optionfactory.anarchitect.transactions.Facades;
 
 public class WebRules {
 
@@ -87,13 +88,7 @@ public class WebRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var facades = Invocations.ofMethods(method).stream()
-                                .map(call -> call.getTargetOwner())
-                                .filter(targetClass -> targetClass.getSimpleName().contains("Facade"))
-                                .map(targetClass -> targetClass.getSimpleName())
-                                .distinct()
-                                .sorted()
-                                .toList();
+                        final var facades = Facades.invokedBy(method);
 
                         if (facades.size() <= 1) {
                             return;

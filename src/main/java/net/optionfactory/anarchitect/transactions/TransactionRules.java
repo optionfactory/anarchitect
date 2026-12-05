@@ -87,15 +87,7 @@ public class TransactionRules {
                         if (!isEffectivelyTransactional(method) || method.getOwner().getSimpleName().contains("Facade")) {
                             return;
                         }
-                        final var facades = Invocations.ofMethods(method).stream()
-                                .map(call -> call.getTargetOwner())
-                                .filter(target -> !target.equals(method.getOwner()))
-                                .filter(target -> !method.getOwner().isAssignableTo(target.getName()))
-                                .filter(target -> target.getSimpleName().contains("Facade"))
-                                .map(target -> target.getSimpleName())
-                                .distinct()
-                                .sorted()
-                                .toList();
+                        final var facades = Facades.invokedBy(method);
                         if (facades.isEmpty()) {
                             return;
                         }
@@ -117,15 +109,7 @@ public class TransactionRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var callees = Invocations.ofMethods(method).stream()
-                                .map(call -> call.getTargetOwner())
-                                .filter(target -> !target.equals(method.getOwner()))
-                                .filter(target -> !method.getOwner().isAssignableTo(target.getName()))
-                                .filter(target -> target.getSimpleName().contains("Facade"))
-                                .map(target -> target.getSimpleName())
-                                .distinct()
-                                .sorted()
-                                .toList();
+                        final var callees = Facades.invokedBy(method);
                         if (callees.isEmpty()) {
                             return;
                         }

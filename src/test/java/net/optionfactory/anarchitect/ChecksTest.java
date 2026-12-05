@@ -258,6 +258,13 @@ public class ChecksTest {
     }
 
     @Test
+    public void controllerMethodsCallingTwoFacadesAreReported() {
+        final var violations = violationsOf(WebRules.facadesCallsPerControllerMethod(FIXTURES));
+        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("OrchestratingController.twoFacades() calls 2 Facades (NeverFacade, PersistenceFacade)"), () -> violations.toString());
+    }
+
+    @Test
     public void transactionalEventListenersWithoutFallbackAreReported() {
         final var violations = violationsOf(PropagationRules.transactionalEventListenersMustDeclareFallbackExecution(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
