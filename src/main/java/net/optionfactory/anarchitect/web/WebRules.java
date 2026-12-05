@@ -15,6 +15,7 @@ import net.optionfactory.anarchitect.Checks.RuleTags;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
+import net.optionfactory.anarchitect.persistence.Repositories;
 
 public class WebRules {
 
@@ -36,7 +37,7 @@ public class WebRules {
                     public void check(JavaMethod method, ConditionEvents events) {
                         final var repositories = Invocations.ofMethods(method).stream()
                                 .map(call -> call.getTargetOwner())
-                                .filter(owner -> owner.isMetaAnnotatedWith("org.springframework.stereotype.Repository"))
+                                .filter(Repositories::isRepository)
                                 .map(owner -> owner.getSimpleName())
                                 .distinct()
                                 .sorted()
@@ -49,7 +50,7 @@ public class WebRules {
                                         .formatted(Names.describe(method, rootPackage), String.join(", ", repositories))));
                     }
                 })
-                .as("@Controllers should not call @Repository beans directly: route through a facade to keep the transaction boundary")
+                .as("@Controllers should not call repositories directly (@Repository beans, Spring Data repositories, EntityManager): route through a facade to keep the transaction boundary")
                 .allowEmptyShould(true);
         return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
     }

@@ -12,4 +12,9 @@ public class RepositoryCallingController {
     public void save() {
         repository.save();
     }
+
+    @PostMapping("/save-through-spring-data")
+    public void saveThroughSpringData(SampleDataRepository data) {
+        data.save();
+    }
 }

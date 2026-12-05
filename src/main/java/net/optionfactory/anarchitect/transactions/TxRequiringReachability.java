@@ -12,6 +12,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.optionfactory.anarchitect.invocations.Invocations;
+import net.optionfactory.anarchitect.persistence.Repositories;
 
 public class TxRequiringReachability {
 
@@ -54,7 +55,7 @@ public class TxRequiringReachability {
                 if (target == null) {
                     continue;
                 }
-                repository |= isRepository(target.getOwner());
+                repository |= Repositories.isRepository(target.getOwner());
                 eventPublication |= isEventPublication(call.getTarget().getName(), call.getTarget().getOwner());
                 programmaticTransaction |= target.getOwner().isAssignableTo("org.springframework.transaction.support.TransactionOperations");
                 if (visited.add(target.getDescription())) {
@@ -80,24 +81,6 @@ public class TxRequiringReachability {
         return method.getOwner().getAllSubclasses().stream()
                 .flatMap(subclass -> subclass.tryGetMethod(method.getName(), parameterTypes).stream())
                 .toList();
-    }
-
-    private static boolean isRepository(JavaClass owner) {
-        if (owner.isMetaAnnotatedWith("org.springframework.stereotype.Repository")) {
-            return true;
-        }
-        if (owner.isAssignableTo("jakarta.persistence.EntityManager") || owner.isAssignableTo("javax.persistence.EntityManager")) {
-            return true;
-        }
-        if (owner.isAssignableTo("org.springframework.data.repository.Repository")) {
-            return true;
-        }
-        if (!owner.getSimpleName().endsWith("Repository")) {
-            return false;
-        }
-        return owner.getAllSubclasses().stream()
-                .anyMatch(impl -> impl.isMetaAnnotatedWith("org.springframework.stereotype.Repository")
-                || impl.isAssignableTo("org.springframework.data.repository.Repository"));
     }
 
     private static boolean isEventPublication(String methodName, JavaClass owner) {

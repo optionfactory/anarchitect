@@ -87,6 +87,9 @@ facade layer. Facades are concrete classes, annotated with a transactional stere
 (a `@Facade`-style meta-annotated `@Transactional` is recognized, since Spring resolves
 meta-annotations the same way).
 
+A repository, in every rule, is a `@Repository` bean, a Spring Data repository (or a
+`*Repository` type one of them implements), or an `EntityManager` used directly.
+
 ## Facades are transaction roots
 
 Every facade method is `@Transactional`. What varies is *which kind*:
@@ -103,8 +106,7 @@ Every facade method is `@Transactional`. What varies is *which kind*:
   graph, so a facade routing through services to a repository is still a persistence
   facade, and a facade publishing transactional events keeps its transaction (event
   listeners hook into the publisher's synchronization). A call to an abstract method
-  reaches what its implementations reach, and an `EntityManager` used directly counts
-  as a repository.
+  reaches what its implementations reach.
 - A facade method that demarcates its own transactions through `TransactionOperations`
   (`TransactionTemplate`) may declare `NEVER` while reaching a repository: a
   synchronization that calls a remote system between one transaction and the next.

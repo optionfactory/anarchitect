@@ -158,8 +158,9 @@ public class ChecksTest {
     @Test
     public void controllersCallingRepositoriesAreReported() {
         final var violations = violationsOf(WebRules.controllersShouldNotCallRepositories(FIXTURES));
-        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
-        Assertions.assertTrue(violations.getFirst().contains("RepositoryCallingController.save() calls SampleRepository"), () -> violations.toString());
+        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("RepositoryCallingController.save() calls SampleRepository")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("RepositoryCallingController.saveThroughSpringData(SampleDataRepository) calls SampleDataRepository")), () -> violations.toString());
     }
 
     @Test
