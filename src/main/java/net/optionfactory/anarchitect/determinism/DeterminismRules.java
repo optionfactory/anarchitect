@@ -27,7 +27,10 @@ public class DeterminismRules {
             "java.time.LocalDateTime",
             "java.time.ZonedDateTime",
             "java.time.OffsetDateTime",
-            "java.time.OffsetTime"
+            "java.time.OffsetTime",
+            "java.time.Year",
+            "java.time.YearMonth",
+            "java.time.MonthDay"
     );
 
     public static TaggedRule nowMethodsWithoutZoneOrClock(String rootPackage) {

@@ -83,7 +83,7 @@ public class WebRules {
     public static TaggedRule facadesCallsPerControllerMethod(String rootPackage) {
         final var rule = ArchRuleDefinition
                 .methods().that().areDeclaredInClassesThat().areMetaAnnotatedWith("org.springframework.stereotype.Controller")
-                .should(new ArchCondition<>("be calling at most one Facade method") {
+                .should(new ArchCondition<>("be calling at most one Facade") {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {

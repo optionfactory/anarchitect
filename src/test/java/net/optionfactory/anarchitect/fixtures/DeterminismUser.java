@@ -2,6 +2,7 @@ package net.optionfactory.anarchitect.fixtures;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.ZoneId;
 import java.util.Locale;
 import java.util.function.Function;
@@ -31,6 +32,10 @@ public class DeterminismUser {
 
     public Supplier<LocalDate> noZoneByReference() {
         return LocalDate::now;
+    }
+
+    public Year noZoneYear() {
+        return Year.now();
     }
 
     public Instant instant() {

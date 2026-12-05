@@ -92,7 +92,8 @@ public class ChecksTest {
         Assertions.assertEquals(2, caseConversions.size(), () -> caseConversions.toString());
         Assertions.assertTrue(caseConversions.stream().anyMatch(v -> v.contains("DeterminismUser.noLocaleByReference()")), () -> caseConversions.toString());
         final var nows = violationsOf(DeterminismRules.nowMethodsWithoutZoneOrClock(FIXTURES));
-        Assertions.assertEquals(2, nows.size(), () -> nows.toString());
+        Assertions.assertEquals(3, nows.size(), () -> nows.toString());
+        Assertions.assertTrue(nows.stream().anyMatch(v -> v.contains("calls Year.now()")), () -> nows.toString());
         Assertions.assertTrue(nows.stream().anyMatch(v -> v.contains("DeterminismUser.noZoneByReference()")), () -> nows.toString());
         Assertions.assertEquals(2, violationsOf(DeterminismRules.noLegacyDefaultZoneTimeApis(FIXTURES)).size());
     }
