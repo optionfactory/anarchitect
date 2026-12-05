@@ -43,7 +43,7 @@ public class EntityRules {
     }
 
     public static TaggedRule facadesShouldNotLeakDetachedEntities(String rootPackage) {
-        final var rule = ArchRuleDefinition.methods().that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+        final var rule = ArchRuleDefinition.methods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().arePublic()
                 .should(notLeakEntityInstances("Method", "leaks", rootPackage))
                 .as("public Facade methods should not leak @Entity instances")

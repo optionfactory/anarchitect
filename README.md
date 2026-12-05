@@ -86,7 +86,8 @@ stand for.
 The application layer is organized around **facades**: use-case oriented beans that own
 persistence. Everything else defers to them — controllers orchestrate a single facade
 call, facades do not call other facades, and repositories are only reached through the
-facade layer. Facades are concrete classes, annotated with a transactional stereotype
+facade layer. A facade is a class whose name ends in `Facade` (`OrderFacade`, not
+`FacadeConfig`). Facades are concrete classes, annotated with a transactional stereotype
 (a `@Facade`-style meta-annotated `@Transactional` is recognized, since Spring resolves
 meta-annotations the same way).
 

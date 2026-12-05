@@ -19,7 +19,7 @@ public class PropagationRules {
 
     public static TaggedRule persistenceFacadesMustNotDisableTransactions(String rootPackage, TxRequiringReachability reachability) {
         final var rule = ArchRuleDefinition.methods()
-                .that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+                .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().areDeclaredInClassesThat().areNotInterfaces()
                 .and().arePublic()
                 .should(new ArchCondition<JavaMethod>("not disable transactions on persistence paths") {
@@ -45,7 +45,7 @@ public class PropagationRules {
 
     public static TaggedRule nonPersistenceFacadesMustDeclareNever(String rootPackage, TxRequiringReachability reachability) {
         final var rule = ArchRuleDefinition.methods()
-                .that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+                .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().areDeclaredInClassesThat().areNotInterfaces()
                 .and().arePublic()
                 .should(new ArchCondition<JavaMethod>("declare propagation NEVER when no transaction is required") {
@@ -70,7 +70,7 @@ public class PropagationRules {
 
     public static TaggedRule facadeMethodsMustNotDeclareMandatoryOrNested(String rootPackage) {
         final var rule = ArchRuleDefinition.methods()
-                .that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+                .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().areDeclaredInClassesThat().areNotInterfaces()
                 .and().arePublic()
                 .should(new ArchCondition<JavaMethod>("not declare MANDATORY or NESTED") {

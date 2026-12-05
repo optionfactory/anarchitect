@@ -42,6 +42,7 @@ public class ChecksTest {
         Assertions.assertEquals(2, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("jakarta @Transactional in SampleFacade.jakartaAnnotated()")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("missing @Transactional in NakedFacade.missingTransactional()")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("FacadeDirectory")), () -> violations.toString());
     }
 
     @Test

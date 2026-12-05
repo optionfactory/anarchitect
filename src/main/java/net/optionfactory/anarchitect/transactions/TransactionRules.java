@@ -26,7 +26,7 @@ public class TransactionRules {
 
     public static TaggedRule facadesAreNotInterfaces() {
         final var rule = ArchRuleDefinition.classes()
-                .that().haveSimpleNameContaining("Facade")
+                .that().haveSimpleNameEndingWith("Facade")
                 .and().areNotAnnotations()
                 .should().notBeInterfaces()
                 .as("Facades should not be interfaces")
@@ -36,7 +36,7 @@ public class TransactionRules {
 
     public static TaggedRule facadesAreTransactional(String rootPackage) {
         final var rule = ArchRuleDefinition.methods()
-                .that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+                .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().areDeclaredInClassesThat().areNotInterfaces()
                 .and().arePublic()
                 .should(new ArchCondition<>("be @Transactional (directly or via a stereotype)") {
@@ -83,7 +83,7 @@ public class TransactionRules {
                             return;
                         }
                         // a facade calling a facade is already reported by facadesDoNotCallFacades
-                        if (!isEffectivelyTransactional(method) || method.getOwner().getSimpleName().contains("Facade")) {
+                        if (!isEffectivelyTransactional(method) || method.getOwner().getSimpleName().endsWith("Facade")) {
                             return;
                         }
                         final var facades = Facades.invokedBy(method);
@@ -102,7 +102,7 @@ public class TransactionRules {
 
     public static TaggedRule facadesDoNotCallFacades(String rootPackage) {
         final var rule = ArchRuleDefinition.methods()
-                .that().areDeclaredInClassesThat().haveSimpleNameContaining("Facade")
+                .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Facade")
                 .and().areDeclaredInClassesThat().areNotInterfaces()
                 .should(new ArchCondition<JavaMethod>("not call other Facades") {
 

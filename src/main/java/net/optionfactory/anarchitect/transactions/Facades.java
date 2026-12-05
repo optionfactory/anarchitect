@@ -12,7 +12,7 @@ public class Facades {
                 .map(call -> call.getTargetOwner())
                 .filter(target -> !target.equals(method.getOwner()))
                 .filter(target -> !method.getOwner().isAssignableTo(target.getName()))
-                .filter(target -> target.getSimpleName().contains("Facade"))
+                .filter(target -> target.getSimpleName().endsWith("Facade"))
                 .map(target -> target.getSimpleName())
                 .distinct()
                 .sorted()
