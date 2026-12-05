@@ -1,23 +1,31 @@
 package net.optionfactory.anarchitect.web;
 
 import com.tngtech.archunit.core.domain.JavaAnnotation;
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
+import com.tngtech.archunit.core.domain.JavaEnumConstant;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ConditionEvent;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.optionfactory.anarchitect.invocations.Invocations;
 import net.optionfactory.anarchitect.Checks.TaggedRule;
 import net.optionfactory.anarchitect.Checks.ViolationType;
 import net.optionfactory.anarchitect.naming.Names;
 import net.optionfactory.anarchitect.persistence.Repositories;
-import net.optionfactory.anarchitect.transactions.Facades;
 
 public class WebRules {
+
+    private static final String REQUEST_MAPPING = "org.springframework.web.bind.annotation.RequestMapping";
 
     public static TaggedRule requestMappingMethodsShouldBePublic() {
         final var rule = ArchRuleDefinition.methods()
@@ -83,23 +91,70 @@ public class WebRules {
     public static TaggedRule facadesCallsPerControllerMethod(String rootPackage) {
         final var rule = ArchRuleDefinition
                 .methods().that().areDeclaredInClassesThat().areMetaAnnotatedWith("org.springframework.stereotype.Controller")
-                .should(new ArchCondition<>("be calling at most one Facade") {
+                .should(new ArchCondition<>("make at most one Facade call when handling a write") {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        final var facades = Facades.invokedBy(method);
-
-                        if (facades.size() <= 1) {
+                        if (!handlesWrites(method)) {
+                            return;
+                        }
+                        final var calls = facadeCallsOf(method);
+                        if (calls.size() <= 1) {
                             return;
                         }
                         events.add(SimpleConditionEvent.violated(method,
-                                "Controller %s calls %d Facades (%s): orchestration should happen inside a single Facade to maintain transaction boundaries"
-                                        .formatted(Names.describe(method, rootPackage), facades.size(), String.join(", ", facades))));
+                                "Controller %s handles a write with %d Facade calls (%s): each call is a transaction of its own, a write should be one"
+                                        .formatted(Names.describe(method, rootPackage), calls.size(), String.join(", ", calls))));
                     }
                 })
-                .as("@Controllers should call at most one Facade to preserve transaction integrity")
+                .as("@Controllers should handle a write (POST, PUT, PATCH, DELETE) with at most one Facade call, to keep it in one transaction; handlers of reads are not limited")
                 .allowEmptyShould(true);
         return TaggedRule.recommended(rule, ViolationType.FAILURE);
+    }
+
+    private static final Set<String> READ_VERBS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
+
+    /// Whether the method is a handler mapped to a verb that changes state. A mapping that names no verb accepts
+    /// all of them, writes included.
+    private static boolean handlesWrites(JavaMethod method) {
+        for (final var annotation : method.getAnnotations()) {
+            final Optional<? extends JavaAnnotation<?>> mapping = annotation.getRawType().getName().equals(REQUEST_MAPPING)
+                    ? Optional.of(annotation)
+                    : annotation.getRawType().tryGetAnnotationOfType(REQUEST_MAPPING);
+            if (mapping.isEmpty()) {
+                continue;
+            }
+            final var verbs = mapping.get().get("method")
+                    .map(declared -> Stream.of((Object[]) declared).map(verb -> ((JavaEnumConstant) verb).name()).toList())
+                    .orElse(List.of());
+            if (verbs.isEmpty() || !READ_VERBS.containsAll(verbs)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Every call to a facade the handler makes, one entry per call, its own or made by the methods of its class it
+    /// goes through.
+    private static List<String> facadeCallsOf(JavaMethod handler) {
+        final var calls = new ArrayList<String>();
+        final var visited = new HashSet<String>();
+        final var queue = new ArrayDeque<JavaCodeUnit>();
+        visited.add(handler.getDescription());
+        queue.add(handler);
+        while (!queue.isEmpty()) {
+            for (final var call : Invocations.ofMethods(queue.poll())) {
+                if (call.getTargetOwner().getSimpleName().endsWith("Facade")) {
+                    calls.add("%s.%s".formatted(call.getTargetOwner().getSimpleName(), call.getTarget().getName()));
+                    continue;
+                }
+                final var target = call.getTarget().resolveMember().orElse(null);
+                if (target != null && target.getOwner().equals(handler.getOwner()) && !target.getModifiers().contains(JavaModifier.SYNTHETIC) && visited.add(target.getDescription())) {
+                    queue.add(target);
+                }
+            }
+        }
+        return calls.stream().sorted().toList();
     }
 
     public static TaggedRule controllerEndpointsHaveConsistentTrailingSlashes() {

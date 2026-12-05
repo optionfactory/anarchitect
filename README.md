@@ -84,8 +84,9 @@ stand for.
 ## Layering and the transaction boundary
 
 The application layer is organized around **facades**: use-case oriented beans that own
-persistence. Everything else defers to them — controllers orchestrate a single facade
-call, facades do not call other facades, and repositories are only reached through the
+persistence. Everything else defers to them — a controller handles a write (`POST`,
+`PUT`, `PATCH`, `DELETE`) with a single facade call, since each call is a transaction of
+its own, while a read may load from several; facades do not call other facades, and repositories are only reached through the
 facade layer. A facade is a class whose name ends in `Facade` (`OrderFacade`, not
 `FacadeConfig`). Facades are concrete classes, annotated with a transactional stereotype
 (a `@Facade`-style meta-annotated `@Transactional` is recognized, since Spring resolves

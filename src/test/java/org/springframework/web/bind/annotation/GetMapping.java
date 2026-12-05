@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
-@RequestMapping
+@RequestMapping(method = RequestMethod.GET)
 public @interface GetMapping {
 
     String[] value() default {};

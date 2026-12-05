@@ -261,10 +261,11 @@ public class ChecksTest {
     }
 
     @Test
-    public void controllerMethodsCallingTwoFacadesAreReported() {
+    public void writesHandledWithMoreThanOneFacadeCallAreReported() {
         final var violations = violationsOf(WebRules.facadesCallsPerControllerMethod(FIXTURES));
-        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
-        Assertions.assertTrue(violations.getFirst().contains("OrchestratingController.twoFacades() calls 2 Facades (NeverFacade, PersistenceFacade)"), () -> violations.toString());
+        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("OrchestratingController.twoFacades() handles a write with 2 Facade calls (NeverFacade.marked, PersistenceFacade.save)")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("OrchestratingController.sameFacadeTwice() handles a write with 2 Facade calls (PersistenceFacade.save, PersistenceFacade.save)")), () -> violations.toString());
     }
 
     @Test
