@@ -101,6 +101,9 @@ Every facade method is `@Transactional`. What varies is *which kind*:
   listeners hook into the publisher's synchronization). A call to an abstract method
   reaches what its implementations reach, and an `EntityManager` used directly counts
   as a repository.
+- A facade method that demarcates its own transactions through `TransactionOperations`
+  (`TransactionTemplate`) may declare `NEVER` while reaching a repository: a
+  synchronization that calls a remote system between one transaction and the next.
 - Propagations that cannot work on entry points are rejected: `MANDATORY` throws when
   called from a controller, `NESTED` is unsupported by `JpaTransactionManager`.
 - Transactional event listeners must declare `fallbackExecution = true` (except

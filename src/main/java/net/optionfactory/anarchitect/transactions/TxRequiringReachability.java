@@ -14,10 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class TxRequiringReachability {
 
-    private record Reach(boolean repository, boolean eventPublication) {
+    private record Reach(boolean repository, boolean eventPublication, boolean programmaticTransaction) {
     }
 
-    private static final Reach NONE = new Reach(false, false);
+    private static final Reach NONE = new Reach(false, false, false);
 
     private final Map<String, Reach> cache = new ConcurrentHashMap<>();
 
@@ -29,6 +29,11 @@ public class TxRequiringReachability {
         return reach(start).eventPublication();
     }
 
+    /// Whether the code demarcates transactions itself, through `TransactionOperations` (`TransactionTemplate`).
+    public boolean reachesProgrammaticTransaction(JavaCodeUnit start) {
+        return reach(start).programmaticTransaction();
+    }
+
     private Reach reach(JavaCodeUnit start) {
         return cache.computeIfAbsent(start.getDescription(), description -> compute(start));
     }
@@ -36,11 +41,12 @@ public class TxRequiringReachability {
     private Reach compute(JavaCodeUnit start) {
         boolean repository = false;
         boolean eventPublication = false;
+        boolean programmaticTransaction = false;
         final Set<String> visited = new HashSet<>();
         final Queue<JavaCodeUnit> queue = new ArrayDeque<>();
         visited.add(start.getDescription());
         queue.add(start);
-        while (!queue.isEmpty() && !(repository && eventPublication)) {
+        while (!queue.isEmpty() && !(repository && eventPublication && programmaticTransaction)) {
             final var current = queue.poll();
             for (final var call : current.getMethodCallsFromSelf()) {
                 final var target = call.getTarget().resolveMember().orElse(null);
@@ -49,6 +55,7 @@ public class TxRequiringReachability {
                 }
                 repository |= isRepository(target.getOwner());
                 eventPublication |= isEventPublication(call.getTarget().getName(), call.getTarget().getOwner());
+                programmaticTransaction |= target.getOwner().isAssignableTo("org.springframework.transaction.support.TransactionOperations");
                 if (visited.add(target.getDescription())) {
                     queue.add(target);
                 }
@@ -59,7 +66,7 @@ public class TxRequiringReachability {
                 }
             }
         }
-        return new Reach(repository, eventPublication);
+        return new Reach(repository, eventPublication, programmaticTransaction);
     }
 
     /// An abstract method runs as one of its implementations: a template method loading its entities through

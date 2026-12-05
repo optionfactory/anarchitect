@@ -26,7 +26,7 @@ public class PropagationRules {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {
-                        if (!reachability.reachesRepository(method)) {
+                        if (!reachability.reachesRepository(method) || reachability.reachesProgrammaticTransaction(method)) {
                             return;
                         }
                         final var propagation = declaredPropagation(method).orElse("REQUIRED");
@@ -38,7 +38,7 @@ public class PropagationRules {
                                         .formatted(Names.describe(method, rootPackage), propagation)));
                     }
                 })
-                .as("persistence facades are transaction roots: facade methods reaching a repository must use plain @Transactional (REQUIRED): every caller is provably non-transactional, so REQUIRED creates the root transaction, while NEVER/NOT_SUPPORTED/SUPPORTS leave repository calls without a session")
+                .as("persistence facades are transaction roots: facade methods reaching a repository must use plain @Transactional (REQUIRED): every caller is provably non-transactional, so REQUIRED creates the root transaction, while NEVER/NOT_SUPPORTED/SUPPORTS leave repository calls without a session (unless the method demarcates its own transactions through TransactionOperations)")
                 .allowEmptyShould(true);
         return TaggedRule.of(rule, ViolationType.FAILURE, RuleTags.ALL, RuleTags.RECOMMENDED);
     }
