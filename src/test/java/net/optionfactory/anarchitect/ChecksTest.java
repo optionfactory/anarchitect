@@ -3,6 +3,7 @@ package net.optionfactory.anarchitect;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.util.List;
+import net.optionfactory.anarchitect.crypto.CryptoRules;
 import net.optionfactory.anarchitect.dependencies.DependencyRules;
 import net.optionfactory.anarchitect.determinism.DeterminismRules;
 import net.optionfactory.anarchitect.entities.EntityRules;
@@ -228,6 +229,14 @@ public class ChecksTest {
         final var violations = violationsOf(ValidationRules.requestBodyTypesShouldDeclareConstraints(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.getFirst().contains("RequestBodyController.validWithoutConstraints("), () -> violations.toString());
+    }
+
+    @Test
+    public void weakPasswordEncodersAreReported() {
+        final var violations = violationsOf(CryptoRules.weakDigestApisAreForbidden(FIXTURES));
+        Assertions.assertEquals(2, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("WeakPasswordEncoderUser.digest() obtains weak password encoder MessageDigestPasswordEncoder")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("WeakPasswordEncoderUser.plainText() obtains weak password encoder NoOpPasswordEncoder")), () -> violations.toString());
     }
 
     @Test

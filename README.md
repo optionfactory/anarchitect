@@ -192,7 +192,8 @@ date formatters in singleton beans.
 
 ## Hygiene
 
-Weak digest and password-encoder APIs are rejected in favor of modern alternatives;
+Weak password encoders (digest-based ones and the plain text `NoOpPasswordEncoder`) are
+rejected in favor of modern alternatives;
 legacy synchronized collections, standard-stream logging and `printStackTrace` are
 flagged; unidirectional `@OneToMany` mappings are surfaced as a possibly-valid design
 decision to review; and direct use of `org.apache.commons` is discouraged in favor of
