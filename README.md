@@ -228,8 +228,8 @@ runtime; `ERROR` turns that drift into a compile-time failure.
   reported. Method references keep their target alive, and the members of an
   annotation are never reported. Code reached only through reflection (templates,
   serializers) still is.
-- **Package cycles**: the packages under the root must be free of cycles; every
-  sub-package is a slice of its own.
+- **Package cycles**: the packages directly under the root (the features) must not
+  depend on each other in a circle. The packages inside one of them may.
 - **Trailing slashes**: controller paths either all end with a slash or none does.
 - **`String` response bodies**: `@ResponseBody` methods returning `String` are listed
   for a second look, since their content type depends on negotiation.

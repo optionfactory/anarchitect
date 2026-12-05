@@ -276,10 +276,11 @@ public class ChecksTest {
     }
 
     @Test
-    public void packagesDependingOnEachOtherAreReportedAsACycle() {
+    public void topLevelPackagesDependingOnEachOtherAreReportedAsACycle() {
         final var violations = violationsOf(CyclesRules.noCycles(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
-        Assertions.assertTrue(violations.getFirst().contains("cycle.first") && violations.getFirst().contains("cycle.second"), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("cyclefirst") && violations.getFirst().contains("cyclesecond"), () -> violations.toString());
+        Assertions.assertFalse(violations.getFirst().contains("nested"), () -> violations.toString());
     }
 
     @Test
