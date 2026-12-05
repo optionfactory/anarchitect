@@ -195,7 +195,7 @@ public class ChecksTest {
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("NestedFacade.nested()")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("PersistenceFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("EventPublishingFacade")), () -> violations.toString());
-        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("TxFacadeCaller")), () -> violations.toString());
+        Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("OrchestratingFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("TemplateFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("ClassLevelNeverFacade")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().noneMatch(v -> v.contains("EntityManagerFacade")), () -> violations.toString());
@@ -213,7 +213,7 @@ public class ChecksTest {
     public void transactionalCodeCallingFacadesIsReported() {
         final var violations = violationsOf(TransactionRules.transactionalMethodsMustNotCallFacades(FIXTURES));
         Assertions.assertEquals(1, violations.size(), () -> violations.toString());
-        Assertions.assertTrue(violations.getFirst().contains("TxFacadeCaller.orchestrate() is @Transactional and calls PersistenceFacade"), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("TransactionalOrchestrator.orchestrate() is @Transactional and calls PersistenceFacade"), () -> violations.toString());
     }
 
     @Test
@@ -237,6 +237,13 @@ public class ChecksTest {
         Assertions.assertEquals(2, violations.size(), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("WeakPasswordEncoderUser.digest() obtains weak password encoder MessageDigestPasswordEncoder")), () -> violations.toString());
         Assertions.assertTrue(violations.stream().anyMatch(v -> v.contains("WeakPasswordEncoderUser.plainText() obtains weak password encoder NoOpPasswordEncoder")), () -> violations.toString());
+    }
+
+    @Test
+    public void facadesCallingFacadesAreReportedOnce() {
+        final var violations = violationsOf(TransactionRules.facadesDoNotCallFacades(FIXTURES));
+        Assertions.assertEquals(1, violations.size(), () -> violations.toString());
+        Assertions.assertTrue(violations.getFirst().contains("Facade OrchestratingFacade.orchestrate() calls PersistenceFacade"), () -> violations.toString());
     }
 
     @Test

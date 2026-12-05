@@ -78,7 +78,8 @@ public class TransactionRules {
                         if (method.getModifiers().contains(JavaModifier.SYNTHETIC)) {
                             return;
                         }
-                        if (!isEffectivelyTransactional(method)) {
+                        // a facade calling a facade is already reported by facadesDoNotCallFacades
+                        if (!isEffectivelyTransactional(method) || method.getOwner().getSimpleName().contains("Facade")) {
                             return;
                         }
                         final var facades = Invocations.ofMethods(method).stream()
