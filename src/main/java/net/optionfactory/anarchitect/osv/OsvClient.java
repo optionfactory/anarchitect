@@ -56,6 +56,7 @@ public class OsvClient {
     }
 
     private static final int BATCH_SIZE = 1000;
+    private static final int MAX_PAGES = 100;
 
     public Map<ArtifactInfo, List<String>> queryBatch(List<ArtifactInfo> artifacts) throws IOException, InterruptedException {
         final var result = new HashMap<ArtifactInfo, List<String>>();
@@ -80,10 +81,14 @@ public class OsvClient {
     }
 
     /// OSV answers in pages: a result carrying `next_page_token` is incomplete, and only its query is asked again,
-    /// with that token, until no result carries one.
+    /// with that token, until no result carries one. The audit fails rather than go on without end if the service
+    /// keeps pointing to a next page.
     private void queryBatchChunk(List<ArtifactInfo> artifacts, Map<ArtifactInfo, List<String>> result) throws IOException, InterruptedException {
         var pending = artifacts.stream().map(a -> new Pending(a, null)).toList();
-        while (!pending.isEmpty()) {
+        for (int page = 0; !pending.isEmpty(); page++) {
+            if (page == MAX_PAGES) {
+                throw new IllegalStateException("osv still answers with a next page after %d requests".formatted(MAX_PAGES));
+            }
             final var request = HttpRequest.newBuilder()
                     .uri(endpoint)
                     .header("Content-Type", "application/json")

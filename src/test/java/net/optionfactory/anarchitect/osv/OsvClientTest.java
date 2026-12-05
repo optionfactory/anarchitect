@@ -44,4 +44,23 @@ public class OsvClientTest {
             server.stop(0);
         }
     }
+
+    @Test
+    public void anAnswerThatNeverEndsFailsTheAudit() throws Exception {
+        final var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            final var body = "{\"results\":[{\"next_page_token\":\"again\"}]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            final var client = new OsvClient(JsonMapper.builder().build(), URI.create("http://localhost:%d/".formatted(server.getAddress().getPort())));
+            Assertions.assertThrows(IllegalStateException.class, () -> client.queryBatch(List.of(new ArtifactInfo("org.example", "endless", "1.0"))));
+        } finally {
+            server.stop(0);
+        }
+    }
 }

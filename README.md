@@ -35,7 +35,8 @@ mvn net.optionfactory:anarchitect-maven-plugin:check-vulns
 An aggregator goal that audits every resolved artifact of every module — including
 transitives — against the [OSV.dev](https://osv.dev) vulnerability database, batching
 queries and deduplicating artifacts across the reactor. OSV answers in pages: the
-queries it leaves incomplete are asked again until every identifier is in. Artifacts produced by the
+queries it leaves incomplete are asked again until every identifier is in (the audit
+fails if the service still points to a next page after a hundred requests). Artifacts produced by the
 reactor itself are excluded: their coordinates are either unknown to OSV (pointless
 queries) or collide with a published third-party artifact's (false positives, since
 OSV matches on Maven coordinates alone). Vulnerable dependencies are
